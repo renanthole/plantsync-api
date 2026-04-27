@@ -2,48 +2,80 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\ContractType;
+use App\Enums\Specialty;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasUuids, Notifiable, SoftDeletes;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'name',
         'email',
         'password',
+        'phone',
+        'cpf',
+        'role',
+        'contract_type',
+        'specialty',
+        'hourly_rate',
+        'registration_number',
+        'is_active',
+        'avatar_url',
+        'face_embedding',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
+        'face_embedding',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password'      => 'hashed',
+            'is_active'     => 'boolean',
+            'hourly_rate'   => 'decimal:2',
+            'face_embedding' => 'array',
+            'role'          => UserRole::class,
+            'contract_type' => ContractType::class,
+            'specialty'     => Specialty::class,
         ];
+    }
+
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(ShiftAssignment::class, 'collaborator_id');
+    }
+
+    public function checkRecords(): HasMany
+    {
+        return $this->hasMany(ShiftCheckRecord::class, 'collaborator_id');
+    }
+
+    public function unavailabilityGrids(): HasMany
+    {
+        return $this->hasMany(UnavailabilityGrid::class, 'collaborator_id');
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'user_id');
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
     }
 }

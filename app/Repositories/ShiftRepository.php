@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Contracts\Repositories\ShiftRepositoryInterface;
+use App\Models\ShiftAssignment;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class ShiftRepository implements ShiftRepositoryInterface
+{
+    public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        $query = ShiftAssignment::with('collaborator');
+
+        if (isset($filters['collaborator_id'])) {
+            $query->where('collaborator_id', $filters['collaborator_id']);
+        }
+
+        if (isset($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (isset($filters['date_from'])) {
+            $query->whereDate('date', '>=', $filters['date_from']);
+        }
+
+        if (isset($filters['date_to'])) {
+            $query->whereDate('date', '<=', $filters['date_to']);
+        }
+
+        if (isset($filters['sector'])) {
+            $query->where('sector', 'ilike', "%{$filters['sector']}%");
+        }
+
+        return $query->orderByDesc('date')->paginate($perPage);
+    }
+
+    public function findById(string $id): ?ShiftAssignment
+    {
+        return ShiftAssignment::with(['collaborator', 'checkRecords'])->find($id);
+    }
+
+    public function forCollaborator(string $userId, array $filters = []): Collection
+    {
+        $query = ShiftAssignment::where('collaborator_id', $userId);
+
+        if (isset($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (isset($filters['date_from'])) {
+            $query->whereDate('date', '>=', $filters['date_from']);
+        }
+
+        if (isset($filters['date_to'])) {
+            $query->whereDate('date', '<=', $filters['date_to']);
+        }
+
+        return $query->orderByDesc('date')->get();
+    }
+
+    public function create(array $data): ShiftAssignment
+    {
+        return ShiftAssignment::create($data);
+    }
+
+    public function update(ShiftAssignment $shift, array $data): ShiftAssignment
+    {
+        $shift->update($data);
+
+        return $shift->fresh();
+    }
+
+    public function delete(ShiftAssignment $shift): bool
+    {
+        return $shift->delete();
+    }
+
+    public function findUpcoming(int $hours = 24): Collection
+    {
+        return ShiftAssignment::with('collaborator')
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereDate('date', DB::raw("CURRENT_DATE + INTERVAL '{$hours} hours'"))
+            ->get();
+    }
+}

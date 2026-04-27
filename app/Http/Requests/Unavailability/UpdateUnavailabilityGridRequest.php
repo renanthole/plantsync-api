@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Requests\Unavailability;
+
+use App\Enums\ShiftPeriod;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Enum;
+
+class UpdateUnavailabilityGridRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'period_start'           => ['sometimes', 'date'],
+            'period_end'             => ['sometimes', 'date', 'after_or_equal:period_start'],
+            'period_label'           => ['sometimes', 'string', 'max:50'],
+            'entries'                => ['nullable', 'array'],
+            'entries.*.date'         => ['required_with:entries', 'date'],
+            'entries.*.period'       => ['required_with:entries', new Enum(ShiftPeriod::class)],
+            'entries.*.observation'  => ['nullable', 'string'],
+        ];
+    }
+}

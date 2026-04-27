@@ -1,0 +1,91 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CheckRecordController;
+use App\Http\Controllers\Api\FinancialTaskController;
+use App\Http\Controllers\Api\HandoverController;
+use App\Http\Controllers\Api\HoursDemandController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ShiftController;
+use App\Http\Controllers\Api\UnavailabilityController;
+use App\Http\Controllers\Api\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+
+    // Auth
+    Route::prefix('auth')->group(function () {
+        Route::post('login', [AuthController::class, 'login']);
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::post('logout', [AuthController::class, 'logout']);
+            Route::get('me', [AuthController::class, 'me']);
+        });
+    });
+
+    Route::middleware('auth:sanctum')->group(function () {
+
+        // Users
+        Route::middleware('admin')->group(function () {
+            Route::get('users', [UserController::class, 'index']);
+            Route::post('users', [UserController::class, 'store']);
+            Route::put('users/{id}', [UserController::class, 'update']);
+            Route::delete('users/{id}', [UserController::class, 'destroy']);
+            Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
+        });
+        Route::get('users/{id}', [UserController::class, 'show']);
+
+        // Shifts
+        Route::get('shifts', [ShiftController::class, 'index']);
+        Route::get('shifts/collaborator/{userId}', [ShiftController::class, 'byCollaborator']);
+        Route::get('shifts/{id}', [ShiftController::class, 'show']);
+        Route::middleware('admin')->group(function () {
+            Route::post('shifts', [ShiftController::class, 'store']);
+            Route::put('shifts/{id}', [ShiftController::class, 'update']);
+            Route::delete('shifts/{id}', [ShiftController::class, 'destroy']);
+            Route::patch('shifts/{id}/status', [ShiftController::class, 'updateStatus']);
+        });
+
+        // Check Records
+        Route::post('check-records', [CheckRecordController::class, 'store']);
+        Route::get('check-records/shift/{shiftId}', [CheckRecordController::class, 'byShift']);
+        Route::middleware('admin')->get('check-records', [CheckRecordController::class, 'index']);
+
+        // Handovers
+        Route::get('handovers', [HandoverController::class, 'index']);
+        Route::post('handovers', [HandoverController::class, 'store']);
+        Route::get('handovers/{id}', [HandoverController::class, 'show']);
+        Route::patch('handovers/{id}/receive', [HandoverController::class, 'receive']);
+
+        // Unavailability
+        Route::get('unavailability', [UnavailabilityController::class, 'index']);
+        Route::post('unavailability', [UnavailabilityController::class, 'store']);
+        Route::get('unavailability/{id}', [UnavailabilityController::class, 'show']);
+        Route::put('unavailability/{id}', [UnavailabilityController::class, 'update']);
+        Route::patch('unavailability/{id}/submit', [UnavailabilityController::class, 'submit']);
+        Route::middleware('admin')->patch('unavailability/{id}/approve', [UnavailabilityController::class, 'approve']);
+
+        // Financial Tasks
+        Route::middleware('admin')->group(function () {
+            Route::get('financial-tasks', [FinancialTaskController::class, 'index']);
+            Route::post('financial-tasks', [FinancialTaskController::class, 'store']);
+            Route::put('financial-tasks/{id}', [FinancialTaskController::class, 'update']);
+            Route::delete('financial-tasks/{id}', [FinancialTaskController::class, 'destroy']);
+            Route::get('financial-tasks/occurrences', [FinancialTaskController::class, 'occurrences']);
+            Route::patch('financial-tasks/occurrences/{id}/complete', [FinancialTaskController::class, 'complete']);
+        });
+
+        // Hours Demand
+        Route::middleware('admin')->group(function () {
+            Route::get('hours-demand', [HoursDemandController::class, 'index']);
+            Route::post('hours-demand', [HoursDemandController::class, 'store']);
+            Route::put('hours-demand/{id}', [HoursDemandController::class, 'update']);
+            Route::delete('hours-demand/{id}', [HoursDemandController::class, 'destroy']);
+            Route::get('hours-demand/calculate', [HoursDemandController::class, 'calculate']);
+        });
+
+        // Notifications
+        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::patch('notifications/read-all', [NotificationController::class, 'markAllRead']);
+        Route::patch('notifications/{id}/read', [NotificationController::class, 'markRead']);
+    });
+});

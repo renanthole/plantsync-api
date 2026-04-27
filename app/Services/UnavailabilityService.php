@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Services;
+
+use App\Contracts\Repositories\UnavailabilityRepositoryInterface;
+use App\Contracts\Services\UnavailabilityServiceInterface;
+use App\Enums\UnavailabilityStatus;
+use App\Models\UnavailabilityGrid;
+use Illuminate\Validation\ValidationException;
+
+class UnavailabilityService implements UnavailabilityServiceInterface
+{
+    public function __construct(
+        private readonly UnavailabilityRepositoryInterface $unavailabilityRepository,
+    ) {}
+
+    public function createGrid(array $data): UnavailabilityGrid
+    {
+        $entries = $data['entries'] ?? [];
+        unset($data['entries']);
+
+        $grid = $this->unavailabilityRepository->create($data);
+
+        if (! empty($entries)) {
+            $this->syncEntries($grid, $entries);
+        }
+
+        return $grid->load(['collaborator', 'entries']);
+    }
+
+    public function updateGrid(UnavailabilityGrid $grid, array $data): UnavailabilityGrid
+    {
+        if (! $grid->isDraft()) {
+            throw ValidationException::withMessages([
+                'status' => ['Only draft grids can be edited.'],
+            ]);
+        }
+
+        $entries = $data['entries'] ?? null;
+        unset($data['entries']);
+
+        $grid = $this->unavailabilityRepository->update($grid, $data);
+
+        if ($entries !== null) {
+            $this->syncEntries($grid, $entries);
+        }
+
+        return $grid->load(['collaborator', 'entries']);
+    }
+
+    public function syncEntries(UnavailabilityGrid $grid, array $entries): void
+    {
+        $grid->entries()->delete();
+
+        foreach ($entries as $entry) {
+            $grid->entries()->create([
+                'date'        => $entry['date'],
+                'period'      => $entry['period'],
+                'observation' => $entry['observation'] ?? null,
+            ]);
+        }
+    }
+
+    public function submit(UnavailabilityGrid $grid): UnavailabilityGrid
+    {
+        if (! $grid->isDraft()) {
+            throw ValidationException::withMessages([
+                'status' => ['Only draft grids can be submitted.'],
+            ]);
+        }
+
+        return $this->unavailabilityRepository->update($grid, [
+            'status' => UnavailabilityStatus::Submitted->value,
+        ]);
+    }
+
+    public function approve(UnavailabilityGrid $grid): UnavailabilityGrid
+    {
+        if ($grid->status !== UnavailabilityStatus::Submitted) {
+            throw ValidationException::withMessages([
+                'status' => ['Only submitted grids can be approved.'],
+            ]);
+        }
+
+        return $this->unavailabilityRepository->update($grid, [
+            'status' => UnavailabilityStatus::Approved->value,
+        ]);
+    }
+}
