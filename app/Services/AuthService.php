@@ -30,8 +30,8 @@ class AuthService
             ]);
         }
 
-        $expiration = config('sanctum.expiration');
-        $token = $user->createToken($deviceName, ['*'], $expiration ? now()->addMinutes($expiration) : null);
+        $expiration = (int) config('sanctum.expiration');
+        $token = $user->createToken($deviceName, ['*'], $expiration > 0 ? now()->addMinutes($expiration) : null);
 
         return [
             'user'  => $user,
