@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('password');
             $table->string('phone', 20)->nullable();
             $table->string('document', 14)->unique()->nullable();
-            $table->string('role', array_map(fn($role) => $role->value, UserRole::cases()))->default(UserRole::Collaborator->value);
+            $table->string('role', 50)->default(UserRole::Collaborator->value);
             $table->string('contract_type', 10)->nullable();
             $table->string('specialty', 30)->nullable();
             $table->decimal('hourly_rate', 10, 2)->nullable();
