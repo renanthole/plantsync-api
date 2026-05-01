@@ -24,7 +24,7 @@ class UserFactory extends Factory
             'email'               => fake()->unique()->safeEmail(),
             'password'            => static::$password ??= Hash::make('password'),
             'phone'               => fake()->phoneNumber(),
-            'cpf'                 => fake()->unique()->numerify('###.###.###-##'),
+            'document'            => fake()->unique()->numerify('###.###.###-##'),
             'role'                => UserRole::Collaborator,
             'contract_type'       => fake()->randomElement(ContractType::cases()),
             'specialty'           => fake()->randomElement(Specialty::cases()),

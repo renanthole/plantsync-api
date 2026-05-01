@@ -24,7 +24,7 @@ class StoreUserRequest extends FormRequest
             'email'               => ['required', 'email', 'max:255', 'unique:users,email'],
             'password'            => ['required', Password::min(8)->mixedCase()->numbers()],
             'phone'               => ['nullable', 'string', 'max:20'],
-            'cpf'                 => ['nullable', 'string', 'max:14', 'unique:users,cpf'],
+            'document'            => ['nullable', 'string', 'max:14', 'unique:users,document'],
             'role'                => ['required', new Enum(UserRole::class)],
             'contract_type'       => ['required', new Enum(ContractType::class)],
             'specialty'           => ['required', new Enum(Specialty::class)],

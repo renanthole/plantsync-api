@@ -52,10 +52,10 @@ class UserTest extends TestCase
                 'name'          => 'Jane Doe',
                 'email'         => 'jane@example.com',
                 'password'      => 'Password1',
-                'cpf'           => '123.456.789-09',
+                'document'           => '123.456.789-09',
                 'role'          => UserRole::Collaborator->value,
                 'contract_type' => \App\Enums\ContractType::CLT->value,
-                'specialty'     => \App\Enums\Specialty::Nursing->value,
+                'specialty'     => \App\Enums\Specialty::Nurse->value,
             ])
             ->assertCreated()
             ->assertJsonPath('data.email', 'jane@example.com');

@@ -28,7 +28,7 @@ class UserRepository implements UserRepositoryInterface
             $query->where(function ($q) use ($filters) {
                 $q->where('name', 'ilike', "%{$filters['search']}%")
                   ->orWhere('email', 'ilike', "%{$filters['search']}%")
-                  ->orWhere('cpf', 'ilike', "%{$filters['search']}%");
+                  ->orWhere('document', 'ilike', "%{$filters['search']}%");
             });
         }
 

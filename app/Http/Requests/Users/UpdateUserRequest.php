@@ -26,7 +26,7 @@ class UpdateUserRequest extends FormRequest
             'email'               => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
             'password'            => ['sometimes', Password::min(8)->mixedCase()->numbers()],
             'phone'               => ['nullable', 'string', 'max:20'],
-            'cpf'                 => ['nullable', 'string', 'max:14', Rule::unique('users', 'cpf')->ignore($userId)],
+            'document'            => ['nullable', 'string', 'max:14', Rule::unique('users', 'document')->ignore($userId)],
             'role'                => ['sometimes', new Enum(UserRole::class)],
             'contract_type'       => ['sometimes', new Enum(ContractType::class)],
             'specialty'           => ['sometimes', new Enum(Specialty::class)],

@@ -24,7 +24,7 @@ class User extends Authenticatable
         'email',
         'password',
         'phone',
-        'cpf',
+        'document',
         'role',
         'contract_type',
         'specialty',
@@ -52,6 +52,26 @@ class User extends Authenticatable
             'contract_type' => ContractType::class,
             'specialty'     => Specialty::class,
         ];
+    }
+
+    public function setNameAttribute(mixed $value): void
+    {
+        $this->attributes['name'] = trim(mb_strtoupper($value));
+    }
+
+    public function setEmailAttribute(mixed $value): void
+    {
+        $this->attributes['email'] = trim(mb_strtolower($value));
+    }
+
+    public function setPhoneAttribute(mixed $value): void
+    {
+        $this->attributes['phone'] = preg_replace('/\D/', '', $value);
+    }
+
+    public function setDocumentAttribute(mixed $value): void
+    {
+        $this->attributes['document'] = preg_replace('/\D/', '', $value);
     }
 
     public function shifts(): HasMany

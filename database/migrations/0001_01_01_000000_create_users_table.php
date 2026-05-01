@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -14,8 +15,8 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('password');
             $table->string('phone', 20)->nullable();
-            $table->string('cpf', 14)->unique()->nullable();
-            $table->string('role', 20)->default('collaborator');
+            $table->string('document', 14)->unique()->nullable();
+            $table->string('role', array_map(fn($role) => $role->value, UserRole::cases()))->default(UserRole::Collaborator->value);
             $table->string('contract_type', 10)->nullable();
             $table->string('specialty', 30)->nullable();
             $table->decimal('hourly_rate', 10, 2)->nullable();
