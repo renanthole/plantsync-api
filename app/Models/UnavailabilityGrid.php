@@ -42,6 +42,11 @@ class UnavailabilityGrid extends Model
         return $this->hasMany(UnavailabilityEntry::class, 'grid_id');
     }
 
+    public function timeRanges(): HasMany
+    {
+        return $this->hasMany(UnavailabilityTimeRange::class, 'grid_id');
+    }
+
     public function isDraft(): bool
     {
         return $this->status === UnavailabilityStatus::Draft;

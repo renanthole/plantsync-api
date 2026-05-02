@@ -19,6 +19,13 @@ class UnavailabilityGridResource extends JsonResource
             'period_label'      => $this->period_label,
             'status'            => $this->status?->value,
             'entries'           => UnavailabilityEntryResource::collection($this->whenLoaded('entries')),
+            'time_ranges'       => $this->whenLoaded('timeRanges', fn () => $this->timeRanges->map(fn ($tr) => [
+                'date'         => $tr->date->format('Y-m-d'),
+                'start_hour'   => $tr->start_hour,
+                'start_minute' => $tr->start_minute,
+                'end_hour'     => $tr->end_hour,
+                'end_minute'   => $tr->end_minute,
+            ])),
             'created_at'        => $this->created_at?->toIso8601String(),
             'updated_at'        => $this->updated_at?->toIso8601String(),
         ];
