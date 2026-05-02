@@ -60,7 +60,7 @@ class ShiftAssignment extends Model
 
     public function totalValue(): string
     {
-        return bcmul((string) $this->totalHours(), (string) $this->value_per_hour, 2);
+        return \bcmul((string) $this->totalHours(), (string) $this->value_per_hour, 2);
     }
 
     public function periodCodes(): array
