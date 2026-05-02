@@ -17,7 +17,7 @@ class ShiftResource extends JsonResource
             'date'             => $this->date?->toDateString(),
             'periods'          => $this->periods,
             'total_hours'      => $this->totalHours(),
-            'total_value'      => $this->totalValue(),
+            'total_value'      => $this->resource->totalValue(),
             'sector'           => $this->sector,
             'status'           => $this->status?->value,
             'notes'            => $this->notes,
