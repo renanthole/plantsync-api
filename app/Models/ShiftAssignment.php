@@ -10,8 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-use function bcmul;
-
 class ShiftAssignment extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
@@ -60,7 +58,7 @@ class ShiftAssignment extends Model
 
     public function totalValue(): string
     {
-        return \bcmul((string) $this->totalHours(), (string) $this->value_per_hour, 2);
+        return bcmul((string) $this->totalHours(), (string) $this->value_per_hour, 2);
     }
 
     public function periodCodes(): array
