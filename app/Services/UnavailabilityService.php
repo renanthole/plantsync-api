@@ -25,7 +25,7 @@ class UnavailabilityService implements UnavailabilityServiceInterface
             $this->syncEntries($grid, $entries);
         }
 
-        return $grid->load(['collaborator', 'entries']);
+        return $grid->load(['collaborator', 'entries', 'timeRanges']);
     }
 
     public function updateGrid(UnavailabilityGrid $grid, array $data): UnavailabilityGrid
@@ -37,7 +37,8 @@ class UnavailabilityService implements UnavailabilityServiceInterface
         }
 
         $entries = $data['entries'] ?? null;
-        unset($data['entries']);
+        $timeRanges = $data['time_ranges'] ?? null;
+        unset($data['entries'], $data['time_ranges']);
 
         $grid = $this->unavailabilityRepository->update($grid, $data);
 
@@ -45,7 +46,11 @@ class UnavailabilityService implements UnavailabilityServiceInterface
             $this->syncEntries($grid, $entries);
         }
 
-        return $grid->load(['collaborator', 'entries']);
+        if ($timeRanges !== null) {
+            $this->unavailabilityRepository->syncTimeRanges($grid, $timeRanges);
+        }
+
+        return $grid->load(['collaborator', 'entries', 'timeRanges']);
     }
 
     public function syncEntries(UnavailabilityGrid $grid, array $entries): void

@@ -17,5 +17,7 @@ interface UnavailabilityRepositoryInterface
 
     public function delete(UnavailabilityGrid $grid): bool;
 
+    public function syncTimeRanges(UnavailabilityGrid $grid, array $timeRanges): void;
+
     public function findPendingSubmission(): \Illuminate\Support\Collection;
 }
