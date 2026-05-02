@@ -16,13 +16,19 @@ class UpdateUnavailabilityGridRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'period_start'           => ['sometimes', 'date'],
-            'period_end'             => ['sometimes', 'date', 'after_or_equal:period_start'],
-            'period_label'           => ['sometimes', 'string', 'max:50'],
-            'entries'                => ['nullable', 'array'],
-            'entries.*.date'         => ['required_with:entries', 'date'],
-            'entries.*.period'       => ['required_with:entries', new Enum(ShiftPeriod::class)],
-            'entries.*.observation'  => ['nullable', 'string'],
+            'period_start'                => ['sometimes', 'date'],
+            'period_end'                  => ['sometimes', 'date', 'after_or_equal:period_start'],
+            'period_label'                => ['sometimes', 'string', 'max:50'],
+            'entries'                     => ['nullable', 'array'],
+            'entries.*.date'              => ['required_with:entries', 'date'],
+            'entries.*.period'            => ['required_with:entries', new Enum(ShiftPeriod::class)],
+            'entries.*.observation'       => ['nullable', 'string'],
+            'time_ranges'                 => ['nullable', 'array'],
+            'time_ranges.*.date'          => ['required', 'date_format:Y-m-d'],
+            'time_ranges.*.start_hour'    => ['required', 'integer', 'between:0,23'],
+            'time_ranges.*.start_minute'  => ['nullable', 'integer', 'between:0,59'],
+            'time_ranges.*.end_hour'      => ['required', 'integer', 'between:0,23'],
+            'time_ranges.*.end_minute'    => ['nullable', 'integer', 'between:0,59'],
         ];
     }
 }

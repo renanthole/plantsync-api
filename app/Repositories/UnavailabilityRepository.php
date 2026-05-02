@@ -12,7 +12,7 @@ class UnavailabilityRepository implements UnavailabilityRepositoryInterface
 {
     public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = UnavailabilityGrid::with(['collaborator', 'entries']);
+        $query = UnavailabilityGrid::with(['collaborator', 'entries', 'timeRanges']);
 
         if (isset($filters['collaborator_id'])) {
             $query->where('collaborator_id', $filters['collaborator_id']);
@@ -35,7 +35,7 @@ class UnavailabilityRepository implements UnavailabilityRepositoryInterface
 
     public function findById(string $id): ?UnavailabilityGrid
     {
-        return UnavailabilityGrid::with(['collaborator', 'entries'])->find($id);
+        return UnavailabilityGrid::with(['collaborator', 'entries', 'timeRanges'])->find($id);
     }
 
     public function create(array $data): UnavailabilityGrid
@@ -47,12 +47,27 @@ class UnavailabilityRepository implements UnavailabilityRepositoryInterface
     {
         $grid->update($data);
 
-        return $grid->fresh(['collaborator', 'entries']);
+        return $grid->fresh(['collaborator', 'entries', 'timeRanges']);
     }
 
     public function delete(UnavailabilityGrid $grid): bool
     {
         return $grid->delete();
+    }
+
+    public function syncTimeRanges(UnavailabilityGrid $grid, array $timeRanges): void
+    {
+        $grid->timeRanges()->delete();
+
+        foreach ($timeRanges as $range) {
+            $grid->timeRanges()->create([
+                'date'         => $range['date'],
+                'start_hour'   => $range['start_hour'],
+                'start_minute' => $range['start_minute'] ?? 0,
+                'end_hour'     => $range['end_hour'],
+                'end_minute'   => $range['end_minute'] ?? 0,
+            ]);
+        }
     }
 
     public function findPendingSubmission(): Collection
