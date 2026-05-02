@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use function bcmul;
+
 use App\Enums\ShiftStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
