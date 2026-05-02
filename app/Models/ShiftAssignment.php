@@ -55,11 +55,15 @@ class ShiftAssignment extends Model
 
     public function totalHours(): int
     {
-        return strlen($this->periods) * 6;
+        return strlen((string) ($this->periods ?? '')) * 6;
     }
 
     public function totalValue(): string
     {
+        if (!$this->periods || !$this->value_per_hour) {
+            return '0.00';
+        }
+
         return bcmul((string) $this->totalHours(), (string) $this->value_per_hour, 2);
     }
 
