@@ -7,6 +7,8 @@ use App\DTOs\FaceVerificationResult;
 use App\Enums\FaceVerificationStatus;
 use Illuminate\Support\Facades\Storage;
 
+use function bcmul;
+
 class FaceVerificationService
 {
     private const SIMILARITY_THRESHOLD = 0.80;
