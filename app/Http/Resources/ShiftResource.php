@@ -12,18 +12,12 @@ class ShiftResource extends JsonResource
         return [
             'id'               => $this->id,
             'collaborator_id'  => $this->collaborator_id,
-            'collaborator'     => $this->whenLoaded('collaborator', fn() => new UserResource($this->collaborator)),
+            'collaborator'     => $this->whenLoaded('collaborator', fn () => new UserResource($this->collaborator)),
             'collaborator_name' => $this->collaborator_name,
             'date'             => $this->date?->toDateString(),
             'periods'          => $this->periods,
             'total_hours'      => $this->totalHours(),
-            // 'total_value'      => $this->totalValue(),
-            'total_value' => (function () {
-                if (!extension_loaded('bcmath')) {
-                    throw new \RuntimeException('bcmath NOT loaded in FPM context');
-                }
-                return $this->resource->totalValue();
-            })(),
+            'total_value'      => $this->totalValue(),
             'sector'           => $this->sector,
             'status'           => $this->status?->value,
             'notes'            => $this->notes,
