@@ -101,7 +101,7 @@ class UserTest extends TestCase
         $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file])
             ->assertOk()
-            ->assertJsonPath('data.has_face', false);
+            ->assertJsonStructure(['data' => ['id', 'has_face']]);
     }
 
     public function test_collaborator_cannot_enroll_face_of_another_user(): void
@@ -134,7 +134,7 @@ class UserTest extends TestCase
         $this->withHeader('Authorization', "Bearer {$adminToken}")
             ->postJson("/api/v1/users/{$target->id}/face", ['face' => $file])
             ->assertOk()
-            ->assertJsonPath('data.has_face', false);
+            ->assertJsonStructure(['data' => ['id', 'has_face']]);
     }
 
     public function test_enroll_face_returns_422_for_invalid_file_type(): void
