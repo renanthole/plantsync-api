@@ -57,7 +57,7 @@ class ShiftAssignment extends Model
     {
         $start = Carbon::parse($this->date->toDateString() . ' ' . $this->start_time);
         $end   = Carbon::parse($this->date->toDateString() . ' ' . $this->end_time);
-        if ($end->lte($start)) {
+        if ($end->lt($start)) {
             $end->addDay();
         }
 

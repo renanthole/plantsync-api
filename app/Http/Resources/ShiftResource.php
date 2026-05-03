@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,7 +20,7 @@ class ShiftResource extends JsonResource
             'end_time'         => $this->end_time,
             'total_hours'      => $this->total_hours,
             'total_value'      => $this->total_value,
-            'time_range'       => substr((string) $this->start_time, 0, 5) . ' - ' . substr((string) $this->end_time, 0, 5),
+            'time_range'       => Carbon::parse($this->start_time)->format('H:i') . ' - ' . Carbon::parse($this->end_time)->format('H:i'),
             'sector'           => $this->sector,
             'status'           => $this->status?->value,
             'notes'            => $this->notes,

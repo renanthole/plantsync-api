@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::table('shift_assignments', function (Blueprint $table) {
             $table->dropColumn('periods');
-            $table->time('start_time')->after('date');
-            $table->time('end_time')->after('start_time');
+            $table->time('start_time')->default('06:00')->after('date');
+            $table->time('end_time')->default('18:00')->after('start_time');
         });
     }
 
