@@ -2,9 +2,8 @@
 
 namespace App\Models;
 
-use function bcmul;
-
 use App\Enums\ShiftStatus;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +19,8 @@ class ShiftAssignment extends Model
         'collaborator_id',
         'collaborator_name',
         'date',
-        'periods',
+        'start_time',
+        'end_time',
         'sector',
         'status',
         'notes',
@@ -31,10 +31,10 @@ class ShiftAssignment extends Model
     protected function casts(): array
     {
         return [
-            'date'          => 'date',
-            'is_extra'      => 'boolean',
+            'date'           => 'date',
+            'is_extra'       => 'boolean',
             'value_per_hour' => 'decimal:2',
-            'status'        => ShiftStatus::class,
+            'status'         => ShiftStatus::class,
         ];
     }
 
@@ -53,22 +53,19 @@ class ShiftAssignment extends Model
         return $this->hasMany(Handover::class, 'shift_id');
     }
 
-    public function totalHours(): int
+    public function getTotalHoursAttribute(): float
     {
-        return strlen((string) ($this->periods ?? '')) * 6;
-    }
-
-    public function totalValue(): string
-    {
-        if (!$this->periods || !$this->value_per_hour) {
-            return '0.00';
+        $start = Carbon::parse($this->date->toDateString() . ' ' . $this->start_time);
+        $end   = Carbon::parse($this->date->toDateString() . ' ' . $this->end_time);
+        if ($end->lt($start)) {
+            $end->addDay();
         }
 
-        return bcmul((string) $this->totalHours(), (string) $this->value_per_hour, 2);
+        return $start->diffInMinutes($end) / 60.0;
     }
 
-    public function periodCodes(): array
+    public function getTotalValueAttribute(): float
     {
-        return str_split($this->periods);
+        return $this->total_hours * (float) $this->value_per_hour;
     }
 }

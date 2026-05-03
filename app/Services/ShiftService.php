@@ -36,8 +36,8 @@ class ShiftService implements ShiftServiceInterface
         return $this->shiftRepository->update($shift, ['status' => $status->value]);
     }
 
-    public function calculateValue(ShiftAssignment $shift): string
+    public function calculateValue(ShiftAssignment $shift): float
     {
-        return $shift->totalValue();
+        return $shift->total_hours * (float) $shift->value_per_hour;
     }
 }

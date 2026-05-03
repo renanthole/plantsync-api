@@ -18,7 +18,8 @@ class UpdateShiftRequest extends FormRequest
         return [
             'collaborator_id' => ['sometimes', 'uuid', 'exists:users,id'],
             'date'            => ['sometimes', 'date'],
-            'periods'         => ['sometimes', 'string', 'max:10', 'regex:/^[MTN]+$/'],
+            'start_time'      => ['sometimes', 'date_format:H:i'],
+            'end_time'        => ['sometimes', 'date_format:H:i'],
             'sector'          => ['sometimes', 'string', 'max:100'],
             'status'          => ['sometimes', new Enum(ShiftStatus::class)],
             'notes'           => ['nullable', 'string'],
