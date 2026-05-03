@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Users\EnrollFaceRequest;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
+use App\Http\Requests\Users\VerifyFaceRequest;
 use App\Http\Resources\UserResource;
 use App\Services\FaceVerificationService;
 use App\Traits\ApiResponse;
@@ -78,22 +80,41 @@ class UserController extends Controller
         return $this->success(null, 'User deleted successfully');
     }
 
-    public function enrollFace(Request $request, string $id): JsonResponse
+    public function enrollFace(EnrollFaceRequest $request, string $id): JsonResponse
     {
-        $request->validate([
-            'image' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
-
         $user = $this->userRepository->findById($id);
 
         if (! $user) {
             return $this->error('User not found', 404);
         }
 
-        $path = $request->file('image')->store("faces/{$id}", 'local');
+        $path = $request->file('face')->store("faces/{$id}", 'local');
 
         $this->faceVerificationService->enroll($id, $path);
 
-        return $this->success(null, 'Face enrolled successfully');
+        $user = $this->userRepository->findById($id);
+
+        return $this->success(new UserResource($user), 'Face enrolled successfully');
+    }
+
+    public function verifyFace(VerifyFaceRequest $request, string $id): JsonResponse
+    {
+        $user = $this->userRepository->findById($id);
+
+        if (! $user) {
+            return $this->error('User not found', 404);
+        }
+
+        $path = $request->file('face')->store("faces/{$id}", 'local');
+
+        $result = $this->faceVerificationService->verify($id, $path);
+
+        $message = $result->passed ? 'Face matched successfully.' : 'Face did not match.';
+
+        return $this->success([
+            'is_match'   => $result->passed,
+            'confidence' => $result->confidenceScore,
+            'message'    => $message,
+        ]);
     }
 }

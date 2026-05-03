@@ -30,9 +30,12 @@ Route::prefix('v1')->group(function () {
             Route::post('users', [UserController::class, 'store']);
             Route::put('users/{id}', [UserController::class, 'update']);
             Route::delete('users/{id}', [UserController::class, 'destroy']);
-            Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
         });
         Route::get('users/{id}', [UserController::class, 'show']);
+        Route::middleware('self_or_admin')->group(function () {
+            Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
+            Route::post('users/{id}/verify-face', [UserController::class, 'verifyFace']);
+        });
 
         // Shifts
         Route::get('shifts', [ShiftController::class, 'index']);
