@@ -14,5 +14,5 @@ interface ShiftServiceInterface
 
     public function updateStatus(ShiftAssignment $shift, ShiftStatus $status): ShiftAssignment;
 
-    public function calculateValue(ShiftAssignment $shift): string;
+    public function calculateValue(ShiftAssignment $shift): float;
 }

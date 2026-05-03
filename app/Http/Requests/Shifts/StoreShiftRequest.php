@@ -16,7 +16,8 @@ class StoreShiftRequest extends FormRequest
         return [
             'collaborator_id' => ['required', 'uuid', 'exists:users,id'],
             'date'            => ['required', 'date'],
-            'periods'         => ['required', 'string', 'max:10', 'regex:/^[MTN]+$/'],
+            'start_time'      => ['required', 'date_format:H:i'],
+            'end_time'        => ['required', 'date_format:H:i'],
             'sector'          => ['required', 'string', 'max:100'],
             'notes'           => ['nullable', 'string'],
             'value_per_hour'  => ['nullable', 'numeric', 'min:0'],
