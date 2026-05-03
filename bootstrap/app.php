@@ -1,6 +1,10 @@
 <?php
 
+use App\Exceptions\FaceNotEnrolledException;
+use App\Exceptions\MultipleFacesException;
+use App\Exceptions\NoFaceDetectedException;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureSelfOrAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'admin' => EnsureAdmin::class,
+            'admin'           => EnsureAdmin::class,
+            'self_or_admin'   => EnsureSelfOrAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -33,6 +38,24 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => 'Unprocessable Entity',
                     'errors'  => $e->errors(),
                 ], 422);
+            }
+        });
+
+        $exceptions->render(function (NoFaceDetectedException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+        });
+
+        $exceptions->render(function (MultipleFacesException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+        });
+
+        $exceptions->render(function (FaceNotEnrolledException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => $e->getMessage()], 409);
             }
         });
     })->create();

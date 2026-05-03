@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\DTOs\FaceVerificationResult;
 use App\Enums\FaceVerificationStatus;
+use App\Exceptions\FaceNotEnrolledException;
 use Illuminate\Support\Facades\Storage;
 
 use function bcmul;
@@ -19,32 +20,39 @@ class FaceVerificationService
 
     public function enroll(string $userId, string $imagePath): void
     {
-        $embedding = $this->extractEmbedding($imagePath);
-        $user = $this->userRepository->findById($userId);
-        $this->userRepository->updateFaceEmbedding($user, $embedding);
+        try {
+            $embedding = $this->extractEmbedding($imagePath);
+            $user = $this->userRepository->findById($userId);
+            $this->userRepository->updateFaceEmbedding($user, $embedding);
+        } finally {
+            Storage::disk('local')->delete($imagePath);
+        }
     }
 
+    /**
+     * @throws FaceNotEnrolledException
+     */
     public function verify(string $collaboratorId, string $imagePath): FaceVerificationResult
     {
-        $user = $this->userRepository->findById($collaboratorId);
+        try {
+            $user = $this->userRepository->findById($collaboratorId);
 
-        if (! $user || empty($user->face_embedding)) {
+            if (! $user || empty($user->face_embedding)) {
+                throw new FaceNotEnrolledException();
+            }
+
+            $capturedEmbedding = $this->extractEmbedding($imagePath);
+            $score = $this->cosineSimilarity($user->face_embedding, $capturedEmbedding);
+            $passed = $score >= self::SIMILARITY_THRESHOLD;
+
             return new FaceVerificationResult(
-                status: FaceVerificationStatus::Skipped,
-                confidenceScore: 0.0,
-                passed: false,
+                status: $passed ? FaceVerificationStatus::Verified : FaceVerificationStatus::Failed,
+                confidenceScore: round($score, 3),
+                passed: $passed,
             );
+        } finally {
+            Storage::disk('local')->delete($imagePath);
         }
-
-        $capturedEmbedding = $this->extractEmbedding($imagePath);
-        $score = $this->cosineSimilarity($user->face_embedding, $capturedEmbedding);
-        $passed = $score >= self::SIMILARITY_THRESHOLD;
-
-        return new FaceVerificationResult(
-            status: $passed ? FaceVerificationStatus::Verified : FaceVerificationStatus::Failed,
-            confidenceScore: round($score, 3),
-            passed: $passed,
-        );
     }
 
     private function extractEmbedding(string $imagePath): array

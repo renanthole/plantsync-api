@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\FaceVerificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UserTest extends TestCase
@@ -81,5 +84,88 @@ class UserTest extends TestCase
             ->assertOk();
 
         $this->assertSoftDeleted('users', ['id' => $target->id]);
+    }
+
+    public function test_collaborator_can_enroll_own_face(): void
+    {
+        Storage::fake('local');
+
+        [$user, $token] = $this->collaboratorToken();
+
+        $this->mock(FaceVerificationService::class, function ($mock) {
+            $mock->shouldReceive('enroll')->once();
+        });
+
+        $file = UploadedFile::fake()->image('face.jpg');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file])
+            ->assertOk()
+            ->assertJsonPath('data.has_face', false);
+    }
+
+    public function test_collaborator_cannot_enroll_face_of_another_user(): void
+    {
+        Storage::fake('local');
+
+        [, $token] = $this->collaboratorToken();
+        $other     = User::factory()->create();
+
+        $file = UploadedFile::fake()->image('face.jpg');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/users/{$other->id}/face", ['face' => $file])
+            ->assertForbidden();
+    }
+
+    public function test_admin_can_enroll_face_for_any_user(): void
+    {
+        Storage::fake('local');
+
+        [, $adminToken] = $this->adminToken();
+        $target         = User::factory()->create();
+
+        $this->mock(FaceVerificationService::class, function ($mock) {
+            $mock->shouldReceive('enroll')->once();
+        });
+
+        $file = UploadedFile::fake()->image('face.jpg');
+
+        $this->withHeader('Authorization', "Bearer {$adminToken}")
+            ->postJson("/api/v1/users/{$target->id}/face", ['face' => $file])
+            ->assertOk()
+            ->assertJsonPath('data.has_face', false);
+    }
+
+    public function test_enroll_face_returns_422_for_invalid_file_type(): void
+    {
+        Storage::fake('local');
+
+        [$user, $token] = $this->collaboratorToken();
+
+        $file = UploadedFile::fake()->create('face.pdf', 100, 'application/pdf');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file])
+            ->assertUnprocessable();
+    }
+
+    public function test_enroll_face_returns_422_when_no_face_detected(): void
+    {
+        Storage::fake('local');
+
+        [$user, $token] = $this->collaboratorToken();
+
+        $this->mock(FaceVerificationService::class, function ($mock) {
+            $mock->shouldReceive('enroll')
+                ->once()
+                ->andThrow(\App\Exceptions\NoFaceDetectedException::class);
+        });
+
+        $file = UploadedFile::fake()->image('blank.jpg');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file])
+            ->assertUnprocessable();
     }
 }
