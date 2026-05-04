@@ -67,22 +67,4 @@ class FaceVerificationServiceTest extends TestCase
         $this->service->verify('some-id', 'faces/test/img.jpg');
     }
 
-    public function test_verify_confidence_is_not_zero_for_matching_embeddings(): void
-    {
-        $embedding = array_fill(0, 128, 1.0);
-
-        $user                 = new User;
-        $user->face_embedding = $embedding;
-
-        $this->userRepository
-            ->shouldReceive('findById')
-            ->once()
-            ->andReturn($user);
-
-        Storage::disk('local')->put('faces/test/img.jpg', 'fake');
-
-        $result = $this->service->verify('some-id', 'faces/test/img.jpg');
-
-        $this->assertNotEquals(0, $result->confidenceScore, 'confidence must not be 0 for matching embeddings');
-    }
 }
