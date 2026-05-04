@@ -9,11 +9,9 @@ use App\Enums\FaceVerificationStatus;
 use App\Exceptions\FaceNotEnrolledException;
 use Illuminate\Support\Facades\Storage;
 
-use function bcmul;
-
 class FaceVerificationService
 {
-    private const SIMILARITY_THRESHOLD = 0.80;
+    private const SIMILARITY_THRESHOLD = 0.60; // Euclidean distance threshold aligned with face_recognition library default (distance <= 0.6 = match)
 
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
@@ -44,7 +42,7 @@ class FaceVerificationService
             }
 
             $capturedEmbedding = $this->embeddingExtractor->extract($imagePath);
-            $score = $this->cosineSimilarity($user->face_embedding, $capturedEmbedding);
+            $score = $this->euclideanSimilarity($user->face_embedding, $capturedEmbedding);
             $passed = $score >= self::SIMILARITY_THRESHOLD;
 
             return new FaceVerificationResult(
@@ -57,34 +55,20 @@ class FaceVerificationService
         }
     }
 
-    private function cosineSimilarity(array $a, array $b): float
+    private function euclideanSimilarity(array $a, array $b): float
     {
         if (count($a) !== count($b) || empty($a)) {
             return 0.0;
         }
 
-        $dot = '0';
-        $normA = '0';
-        $normB = '0';
-
+        $sumSq = 0.0;
         foreach ($a as $i => $val) {
-            $aVal = (string) $val;
-            $bVal = (string) ($b[$i] ?? 0);
-            $dot   = bcadd($dot, bcmul($aVal, $bVal, 10), 10);
-            $normA = bcadd($normA, bcmul($aVal, $aVal, 10), 10);
-            $normB = bcadd($normB, bcmul($bVal, $bVal, 10), 10);
+            $diff   = (float) $val - (float) ($b[$i] ?? 0);
+            $sumSq += $diff * $diff;
         }
 
-        $denominator = bcmul(
-            (string) sqrt((float) $normA),
-            (string) sqrt((float) $normB),
-            10
-        );
+        $distance = sqrt($sumSq);
 
-        if ($denominator === '0' || (float) $denominator === 0.0) {
-            return 0.0;
-        }
-
-        return (float) bcdiv($dot, $denominator, 10);
+        return (float) max(0.0, 1.0 - $distance);
     }
 }

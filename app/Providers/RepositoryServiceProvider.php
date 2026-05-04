@@ -23,7 +23,7 @@ use App\Repositories\UnavailabilityRepository;
 use App\Repositories\UserRepository;
 use App\Services\CheckRecordService;
 use App\Services\NotificationService;
-use App\Services\StubFaceEmbeddingExtractor;
+use App\Services\HttpFaceEmbeddingExtractor;
 use App\Services\ShiftService;
 use App\Services\UnavailabilityService;
 use Illuminate\Support\ServiceProvider;
@@ -42,7 +42,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(NotificationRepositoryInterface::class, NotificationRepository::class);
 
         // Services
-        $this->app->bind(FaceEmbeddingExtractorInterface::class, StubFaceEmbeddingExtractor::class);
+        $this->app->bind(FaceEmbeddingExtractorInterface::class, HttpFaceEmbeddingExtractor::class);
         $this->app->bind(ShiftServiceInterface::class, ShiftService::class);
         $this->app->bind(CheckRecordServiceInterface::class, CheckRecordService::class);
         $this->app->bind(UnavailabilityServiceInterface::class, UnavailabilityService::class);
