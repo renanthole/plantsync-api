@@ -10,6 +10,7 @@ use App\Contracts\Repositories\ShiftRepositoryInterface;
 use App\Contracts\Repositories\UnavailabilityRepositoryInterface;
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Contracts\Services\CheckRecordServiceInterface;
+use App\Contracts\Services\FaceEmbeddingExtractorInterface;
 use App\Contracts\Services\NotificationServiceInterface;
 use App\Contracts\Services\ShiftServiceInterface;
 use App\Contracts\Services\UnavailabilityServiceInterface;
@@ -22,6 +23,7 @@ use App\Repositories\UnavailabilityRepository;
 use App\Repositories\UserRepository;
 use App\Services\CheckRecordService;
 use App\Services\NotificationService;
+use App\Services\StubFaceEmbeddingExtractor;
 use App\Services\ShiftService;
 use App\Services\UnavailabilityService;
 use Illuminate\Support\ServiceProvider;
@@ -40,6 +42,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(NotificationRepositoryInterface::class, NotificationRepository::class);
 
         // Services
+        $this->app->bind(FaceEmbeddingExtractorInterface::class, StubFaceEmbeddingExtractor::class);
         $this->app->bind(ShiftServiceInterface::class, ShiftService::class);
         $this->app->bind(CheckRecordServiceInterface::class, CheckRecordService::class);
         $this->app->bind(UnavailabilityServiceInterface::class, UnavailabilityService::class);
