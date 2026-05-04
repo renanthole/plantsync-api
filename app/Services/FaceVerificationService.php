@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
+use App\Contracts\Services\FaceEmbeddingExtractorInterface;
 use App\DTOs\FaceVerificationResult;
 use App\Enums\FaceVerificationStatus;
 use App\Exceptions\FaceNotEnrolledException;
@@ -16,12 +17,13 @@ class FaceVerificationService
 
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
+        private readonly FaceEmbeddingExtractorInterface $embeddingExtractor,
     ) {}
 
     public function enroll(string $userId, string $imagePath): void
     {
         try {
-            $embedding = $this->extractEmbedding($imagePath);
+            $embedding = $this->embeddingExtractor->extract($imagePath);
             $user = $this->userRepository->findById($userId);
             $this->userRepository->updateFaceEmbedding($user, $embedding);
         } finally {
@@ -41,7 +43,7 @@ class FaceVerificationService
                 throw new FaceNotEnrolledException();
             }
 
-            $capturedEmbedding = $this->extractEmbedding($imagePath);
+            $capturedEmbedding = $this->embeddingExtractor->extract($imagePath);
             $score = $this->cosineSimilarity($user->face_embedding, $capturedEmbedding);
             $passed = $score >= self::SIMILARITY_THRESHOLD;
 
@@ -53,14 +55,6 @@ class FaceVerificationService
         } finally {
             Storage::disk('local')->delete($imagePath);
         }
-    }
-
-    private function extractEmbedding(string $imagePath): array
-    {
-        // In a real implementation, this would call an AI/ML service (e.g. FaceNet, DeepFace, AWS Rekognition)
-        // to extract the face feature vector from the image.
-        // For now, returns a placeholder normalized embedding.
-        return array_fill(0, 128, 1.0);
     }
 
     private function cosineSimilarity(array $a, array $b): float
