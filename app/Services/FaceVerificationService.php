@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 class FaceVerificationService
 {
-    private const SIMILARITY_THRESHOLD = 0.60;
+    private const SIMILARITY_THRESHOLD = 0.60; // Euclidean distance threshold aligned with face_recognition library default (distance <= 0.6 = match)
 
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,

@@ -8,6 +8,13 @@ from .detector import compare_embeddings, extract_embedding
 from .exceptions import MultipleFacesDetectedException, NoFaceDetectedException
 from .models import CompareResponse, EmbedResponse
 
+_API_KEY = os.environ.get("FACE_SERVICE_API_KEY")
+if not _API_KEY:
+    raise RuntimeError(
+        "FACE_SERVICE_API_KEY environment variable is not set. "
+        "Set it to a long random secret before starting the service."
+    )
+
 app = FastAPI(title="PlantSync Face Service", version="1.0.0")
 
 MAX_FILE_SIZE = 8 * 1024 * 1024  # 8 MB
@@ -16,7 +23,7 @@ API_KEY_HEADER = APIKeyHeader(name="X-Face-Service-Key", auto_error=True)
 
 
 async def verify_key(key: str = Security(API_KEY_HEADER)) -> None:
-    if key != os.environ["FACE_SERVICE_API_KEY"]:
+    if key != _API_KEY:
         raise HTTPException(status_code=403, detail="Forbidden")
 
 

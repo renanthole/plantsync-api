@@ -36,7 +36,11 @@ class HttpFaceEmbeddingExtractor implements FaceEmbeddingExtractorInterface
      */
     public function extract(string $imagePath): array
     {
-        $content = Storage::disk('local')->get($imagePath) ?? '';
+        $content = Storage::disk('local')->get($imagePath);
+
+        if ($content === null) {
+            throw new \RuntimeException("Image file not found at path: {$imagePath}");
+        }
 
         $response = Http::withHeaders(['X-Face-Service-Key' => $this->apiKey])
             ->timeout($this->timeout)
