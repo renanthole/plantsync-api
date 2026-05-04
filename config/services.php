@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'face_service' => [
+        'url'             => env('FACE_SERVICE_URL', 'http://localhost:5001'),
+        'key'             => env('FACE_SERVICE_KEY'),
+        'timeout'         => 15,
+        'connect_timeout' => 5,
+    ],
+
 ];
