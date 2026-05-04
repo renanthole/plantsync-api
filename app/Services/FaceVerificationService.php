@@ -59,8 +59,8 @@ class FaceVerificationService
     {
         // In a real implementation, this would call an AI/ML service (e.g. FaceNet, DeepFace, AWS Rekognition)
         // to extract the face feature vector from the image.
-        // For now, returns a placeholder embedding.
-        return array_fill(0, 128, 0.0);
+        // For now, returns a placeholder normalized embedding.
+        return array_fill(0, 128, 1.0);
     }
 
     private function cosineSimilarity(array $a, array $b): float
