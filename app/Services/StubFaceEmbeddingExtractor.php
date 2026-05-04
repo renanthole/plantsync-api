@@ -30,7 +30,7 @@ class StubFaceEmbeddingExtractor implements FaceEmbeddingExtractorInterface
         $embedding = [];
         for ($i = 0; $i < 128; $i++) {
             // Map each byte to [-1.0, 1.0] using both halves of the hash
-            $embedding[] = ($bytes[$i % 64] / 127.5) - 1.0;
+            $embedding[] = ($bytes[$i % 64] / 255.0) * 2.0 - 1.0;
         }
 
         return $embedding;
