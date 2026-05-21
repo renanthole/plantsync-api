@@ -23,10 +23,10 @@ class UpdateUserRequest extends FormRequest
 
         return [
             'name'                => ['sometimes', 'string', 'max:255'],
-            'email'               => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
+            'email'               => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)->whereNull('deleted_at')],
             'password'            => ['sometimes', Password::min(8)->mixedCase()->numbers()],
             'phone'               => ['nullable', 'string', 'max:20'],
-            'document'            => ['nullable', 'string', 'max:14', Rule::unique('users', 'document')->ignore($userId)],
+            'document'            => ['nullable', 'string', 'max:14', Rule::unique('users', 'document')->ignore($userId)->whereNull('deleted_at')],
             'role'                => ['sometimes', new Enum(UserRole::class)],
             'contract_type'       => ['sometimes', new Enum(ContractType::class)],
             'specialty'           => ['sometimes', new Enum(Specialty::class)],
