@@ -15,8 +15,14 @@ class UpdateUnavailabilityGridRequest extends FormRequest
 
     public function rules(): array
     {
+        $periodStartRules = ['required', 'date'];
+
+        if (auth()->user()?->hasRole('collaborator')) {
+            $periodStartRules[] = 'after_or_equal:today';
+        }
+
         return [
-            'period_start'                => ['sometimes', 'date'],
+            'period_start'                => $periodStartRules,
             'period_end'                  => ['sometimes', 'date', 'after_or_equal:period_start'],
             'period_label'                => ['sometimes', 'string', 'max:50'],
             'entries'                     => ['nullable', 'array'],

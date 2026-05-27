@@ -15,8 +15,14 @@ class StoreUnavailabilityGridRequest extends FormRequest
 
     public function rules(): array
     {
+        $periodStartRules = ['required', 'date'];
+
+        if (auth()->user()?->hasRole('collaborator')) {
+            $periodStartRules[] = 'after_or_equal:today';
+        }
+
         return [
-            'period_start'           => ['required', 'date'],
+            'period_start'           => $periodStartRules,
             'period_end'             => ['required', 'date', 'after_or_equal:period_start'],
             'period_label'           => ['required', 'string', 'max:50'],
             'entries'                => ['nullable', 'array'],
