@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\Repositories\AlertRepositoryInterface;
 use App\Contracts\Repositories\CheckRecordRepositoryInterface;
 use App\Contracts\Repositories\FinancialTaskRepositoryInterface;
 use App\Contracts\Repositories\HandoverRepositoryInterface;
@@ -14,6 +15,7 @@ use App\Contracts\Services\FaceEmbeddingExtractorInterface;
 use App\Contracts\Services\NotificationServiceInterface;
 use App\Contracts\Services\ShiftServiceInterface;
 use App\Contracts\Services\UnavailabilityServiceInterface;
+use App\Repositories\AlertRepository;
 use App\Repositories\CheckRecordRepository;
 use App\Repositories\FinancialTaskRepository;
 use App\Repositories\HandoverRepository;
@@ -33,6 +35,7 @@ class RepositoryServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Repositories
+        $this->app->bind(AlertRepositoryInterface::class, AlertRepository::class);
         $this->app->bind(UserRepositoryInterface::class, UserRepository::class);
         $this->app->bind(ShiftRepositoryInterface::class, ShiftRepository::class);
         $this->app->bind(CheckRecordRepositoryInterface::class, CheckRecordRepository::class);

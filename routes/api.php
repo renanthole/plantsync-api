@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AlertController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckRecordController;
 use App\Http\Controllers\Api\FinancialTaskController;
@@ -90,5 +91,14 @@ Route::prefix('v1')->group(function () {
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::patch('notifications/read-all', [NotificationController::class, 'markAllRead']);
         Route::patch('notifications/{id}/read', [NotificationController::class, 'markRead']);
+
+        // Alerts
+        Route::get('alerts', [AlertController::class, 'index']);
+        Route::get('alerts/{id}', [AlertController::class, 'show']);
+        Route::middleware('admin')->group(function () {
+            Route::post('alerts', [AlertController::class, 'store']);
+            Route::put('alerts/{id}', [AlertController::class, 'update']);
+            Route::delete('alerts/{id}', [AlertController::class, 'destroy']);
+        });
     });
 });
