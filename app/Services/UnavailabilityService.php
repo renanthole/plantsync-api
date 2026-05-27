@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Contracts\Repositories\UnavailabilityRepositoryInterface;
 use App\Contracts\Services\UnavailabilityServiceInterface;
 use App\Enums\UnavailabilityStatus;
+use App\Events\UnavailabilityApproved;
+use App\Events\UnavailabilityRejected;
 use App\Models\UnavailabilityGrid;
 use Illuminate\Validation\ValidationException;
 
@@ -16,13 +18,18 @@ class UnavailabilityService implements UnavailabilityServiceInterface
 
     public function createGrid(array $data): UnavailabilityGrid
     {
-        $entries = $data['entries'] ?? [];
-        unset($data['entries']);
+        $entries    = $data['entries'] ?? [];
+        $timeRanges = $data['time_ranges'] ?? [];
+        unset($data['entries'], $data['time_ranges']);
 
         $grid = $this->unavailabilityRepository->create($data);
 
         if (! empty($entries)) {
             $this->syncEntries($grid, $entries);
+        }
+
+        if (! empty($timeRanges)) {
+            $this->unavailabilityRepository->syncTimeRanges($grid, $timeRanges);
         }
 
         return $grid->load(['collaborator', 'entries', 'timeRanges']);
@@ -87,8 +94,29 @@ class UnavailabilityService implements UnavailabilityServiceInterface
             ]);
         }
 
-        return $this->unavailabilityRepository->update($grid, [
+        $grid = $this->unavailabilityRepository->update($grid, [
             'status' => UnavailabilityStatus::Approved->value,
         ]);
+
+        UnavailabilityApproved::dispatch($grid);
+
+        return $grid;
+    }
+
+    public function reject(UnavailabilityGrid $grid): UnavailabilityGrid
+    {
+        if ($grid->status !== UnavailabilityStatus::Submitted) {
+            throw ValidationException::withMessages([
+                'status' => ['Only submitted grids can be rejected.'],
+            ]);
+        }
+
+        $grid = $this->unavailabilityRepository->update($grid, [
+            'status' => UnavailabilityStatus::Rejected->value,
+        ]);
+
+        UnavailabilityRejected::dispatch($grid);
+
+        return $grid;
     }
 }

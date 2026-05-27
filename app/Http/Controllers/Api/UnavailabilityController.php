@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\Unavailability\ApproveUnavailabilityGridAction;
 use App\Contracts\Repositories\UnavailabilityRepositoryInterface;
+use App\Contracts\Services\UnavailabilityServiceInterface;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Unavailability\StoreUnavailabilityGridRequest;
 use App\Http\Requests\Unavailability\UpdateUnavailabilityGridRequest;
 use App\Http\Resources\UnavailabilityGridResource;
-use App\Services\UnavailabilityService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ class UnavailabilityController extends Controller
 
     public function __construct(
         private readonly UnavailabilityRepositoryInterface $unavailabilityRepository,
-        private readonly UnavailabilityService $unavailabilityService,
+        private readonly UnavailabilityServiceInterface $unavailabilityService,
         private readonly ApproveUnavailabilityGridAction $approveAction,
     ) {}
 
@@ -96,5 +96,18 @@ class UnavailabilityController extends Controller
         $grid = $this->approveAction->execute($grid);
 
         return $this->success(new UnavailabilityGridResource($grid), 'Unavailability grid approved');
+    }
+
+    public function reject(string $id): JsonResponse
+    {
+        $grid = $this->unavailabilityRepository->findById($id);
+
+        if (! $grid) {
+            return $this->error('Unavailability grid not found', 404);
+        }
+
+        $grid = $this->unavailabilityService->reject($grid);
+
+        return $this->success(new UnavailabilityGridResource($grid), 'Unavailability grid rejected');
     }
 }

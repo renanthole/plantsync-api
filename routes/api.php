@@ -67,6 +67,7 @@ Route::prefix('v1')->group(function () {
         Route::put('unavailability/{id}', [UnavailabilityController::class, 'update']);
         Route::patch('unavailability/{id}/submit', [UnavailabilityController::class, 'submit']);
         Route::middleware('admin')->patch('unavailability/{id}/approve', [UnavailabilityController::class, 'approve']);
+        Route::middleware('admin')->patch('unavailability/{id}/reject', [UnavailabilityController::class, 'reject']);
 
         // Financial Tasks
         Route::middleware('admin')->group(function () {
