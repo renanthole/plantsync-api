@@ -8,4 +8,4 @@ use Illuminate\Support\Facades\Broadcast;
  */
 Broadcast::channel('App.Models.User.{id}', function ($user, string $id) {
     return (string) $user->id === $id;
-});
+}, ['guards' => ['sanctum']]);
