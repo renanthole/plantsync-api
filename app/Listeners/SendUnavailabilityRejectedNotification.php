@@ -20,8 +20,8 @@ class SendUnavailabilityRejectedNotification
             userId: $grid->collaborator_id,
             type: NotificationType::Alert,
             data: [
-                'title'   => 'Unavailability Rejected',
-                'message' => "Your unavailability grid for {$grid->period_label} was not approved. Please contact your administrator.",
+                'title'   => 'Indisponibilidade Recusada',
+                'message' => "Sua grade de indisponibilidade para {$grid->period_label} não foi aprovada. Entre em contato com o seu administrador.",
             ],
         );
     }

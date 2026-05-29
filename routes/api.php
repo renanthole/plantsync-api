@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\UnavailabilityController;
 use App\Http\Controllers\Api\UserController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -24,6 +26,11 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware('auth:sanctum')->group(function () {
+
+        // Broadcasting – autenticação de canais privados via Bearer token (Flutter/Reverb)
+        Route::post('broadcasting/auth', function (Request $request) {
+            return Broadcast::auth($request);
+        });
 
         // Users
         Route::middleware('admin')->group(function () {

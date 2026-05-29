@@ -20,8 +20,8 @@ class SendUnavailabilityApprovedNotification
             userId: $grid->collaborator_id,
             type: NotificationType::UnavailabilityApproved,
             data: [
-                'title'   => 'Unavailability Approved',
-                'message' => "Your unavailability grid for {$grid->period_label} has been approved.",
+                'title'   => 'Indisponibilidade Aprovada',
+                'message' => "Sua grade de indisponibilidade para {$grid->period_label} foi aprovada.",
             ],
         );
     }

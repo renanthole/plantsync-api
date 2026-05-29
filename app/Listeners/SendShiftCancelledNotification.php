@@ -20,8 +20,8 @@ class SendShiftCancelledNotification
             userId: $shift->collaborator_id,
             type: NotificationType::ShiftCancelled,
             data: [
-                'title'   => 'Shift Cancelled',
-                'message' => "Your shift on {$shift->date->toDateString()} ({$shift->periods}) at {$shift->sector} has been cancelled.",
+                'title'   => 'Plantão Cancelado',
+                'message' => "Seu plantão em {$shift->date->toDateString()} ({$shift->periods}) no setor {$shift->sector} foi cancelado.",
             ],
         );
     }

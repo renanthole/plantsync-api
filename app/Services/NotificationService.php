@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\Repositories\NotificationRepositoryInterface;
 use App\Contracts\Services\NotificationServiceInterface;
 use App\Enums\NotificationType;
+use App\Events\NewNotification;
 use App\Models\Notification;
 use App\Models\User;
 
@@ -16,12 +17,16 @@ class NotificationService implements NotificationServiceInterface
 
     public function send(string $userId, NotificationType $type, array $data): Notification
     {
-        return $this->notificationRepository->create([
+        $notification = $this->notificationRepository->create([
             'user_id' => $userId,
             'title'   => $data['title'],
             'message' => $data['message'],
             'type'    => $type->value,
         ]);
+
+        NewNotification::dispatch($notification);
+
+        return $notification;
     }
 
     public function sendToAll(NotificationType $type, array $data): void

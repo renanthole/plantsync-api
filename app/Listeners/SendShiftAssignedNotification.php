@@ -20,8 +20,8 @@ class SendShiftAssignedNotification
             userId: $shift->collaborator_id,
             type: NotificationType::ShiftAssigned,
             data: [
-                'title'   => 'New Shift Assigned',
-                'message' => "You have been assigned a shift on {$shift->date->toDateString()} ({$shift->periods}) at {$shift->sector}.",
+                'title'   => 'Novo Plantão Atribuído',
+                'message' => "Você recebeu um plantão em {$shift->date->toDateString()} ({$shift->periods}) no setor {$shift->sector}.",
             ],
         );
     }
