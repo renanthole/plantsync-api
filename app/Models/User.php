@@ -98,4 +98,9 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::Admin;
     }
+
+    public function hasRole(string $role): bool
+    {
+        return $this->role?->value === $role;
+    }
 }
