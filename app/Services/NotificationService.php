@@ -61,9 +61,9 @@ class NotificationService implements NotificationServiceInterface
                     ],
                     'android' => [
                         'priority'     => 'high',
-                        'notification' => [
-                            'channel_id' => 'plantsync_realtime',
-                        ],
+                        // 'notification' => [
+                            // 'channel_id' => 'plantsync_realtime',
+                        // ],
                     ],
                 ],
             ]);
