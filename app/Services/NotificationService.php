@@ -8,6 +8,8 @@ use App\Enums\NotificationType;
 use App\Events\NewNotification;
 use App\Models\Notification;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class NotificationService implements NotificationServiceInterface
 {
@@ -26,7 +28,78 @@ class NotificationService implements NotificationServiceInterface
 
         NewNotification::dispatch($notification);
 
+        $user = User::find($userId);
+        if ($user?->fcm_token) {
+            $this->sendFcmPush(
+                $user->fcm_token,
+                $data['title'],
+                $data['message'],
+                ['type' => $type->value, 'notification_id' => $notification->id]
+            );
+        }
+
         return $notification;
+    }
+
+    private function sendFcmPush(string $fcmToken, string $title, string $body, array $data = []): void
+    {
+        $credentials = json_decode(file_get_contents(config('services.fcm.credentials')), true);
+        $projectId   = $credentials['project_id'];
+        $accessToken = $this->getFcmAccessToken($credentials);
+
+        Http::withHeaders([
+            'Authorization' => 'Bearer ' . $accessToken,
+        ])->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
+            'message' => [
+                'token'        => $fcmToken,
+                'notification' => [
+                    'title' => $title,
+                    'body'  => $body,
+                ],
+                'data'    => array_map('strval', $data),
+                'android' => [
+                    'priority'     => 'high',
+                    'notification' => [
+                        'channel_id' => 'plantsync_realtime',
+                        'sound'      => 'default',
+                    ],
+                ],
+                'apns' => [
+                    'payload' => [
+                        'aps' => ['sound' => 'default'],
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    private function getFcmAccessToken(array $credentials): string
+    {
+        return Cache::remember('fcm_access_token', 3300, function () use ($credentials) {
+            $now     = time();
+            $header  = $this->base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+            $payload = $this->base64UrlEncode(json_encode([
+                'iss'   => $credentials['client_email'],
+                'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+                'aud'   => 'https://oauth2.googleapis.com/token',
+                'exp'   => $now + 3600,
+                'iat'   => $now,
+            ]));
+
+            openssl_sign($header . '.' . $payload, $signature, $credentials['private_key'], 'sha256WithRSAEncryption');
+
+            $jwt = $header . '.' . $payload . '.' . $this->base64UrlEncode($signature);
+
+            return Http::asForm()->post('https://oauth2.googleapis.com/token', [
+                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                'assertion'  => $jwt,
+            ])->json('access_token');
+        });
+    }
+
+    private function base64UrlEncode(string $data): string
+    {
+        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }
 
     public function sendToAll(NotificationType $type, array $data): void

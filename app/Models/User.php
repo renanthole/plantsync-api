@@ -33,6 +33,7 @@ class User extends Authenticatable
         'is_active',
         'avatar_url',
         'face_embedding',
+        'fcm_token',
     ];
 
     protected $hidden = [

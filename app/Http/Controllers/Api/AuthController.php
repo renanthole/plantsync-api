@@ -43,4 +43,19 @@ class AuthController extends Controller
     {
         return $this->success(new UserResource($request->user()));
     }
+
+    public function saveFcmToken(Request $request): JsonResponse
+    {
+        $request->validate(['fcm_token' => ['required', 'string', 'max:255']]);
+        $request->user()->update(['fcm_token' => $request->fcm_token]);
+
+        return response()->json(['message' => 'Success']);
+    }
+
+    public function removeFcmToken(Request $request): JsonResponse
+    {
+        $request->user()->update(['fcm_token' => null]);
+
+        return response()->json(['message' => 'Success']);
+    }
 }

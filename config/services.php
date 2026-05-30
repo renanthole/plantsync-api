@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS_PATH', storage_path('firebase/service-account.json')),
+    ],
+
 ];

@@ -22,6 +22,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
+            Route::post('fcm-token', [AuthController::class, 'saveFcmToken']);
+            Route::delete('fcm-token', [AuthController::class, 'removeFcmToken']);
         });
     });
 
