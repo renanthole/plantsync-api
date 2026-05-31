@@ -7,7 +7,6 @@ use App\Exceptions\NoFaceDetectedException;
 use App\Models\User;
 use App\Services\FaceRecognitionService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 class ReenrollFacesCommand extends Command
 {
@@ -31,14 +30,6 @@ class ReenrollFacesCommand extends Command
         $failed  = 0;
 
         foreach ($users as $user) {
-            if (! Storage::disk('s3')->exists("faces/{$user->id}.jpg")) {
-                $this->newLine();
-                $this->warn("  [{$user->id}] {$user->name}: photo not found on S3, skipping.");
-                $failed++;
-                $bar->advance();
-                continue;
-            }
-
             try {
                 $service->reindexFromS3($user);
                 $success++;
