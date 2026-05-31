@@ -4,10 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\User;
-use App\Services\FaceVerificationService;
+use App\Services\FaceRecognitionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UserTest extends TestCase
@@ -88,13 +87,11 @@ class UserTest extends TestCase
 
     public function test_collaborator_can_enroll_own_face(): void
     {
-        Storage::fake('local');
-
         [$user, $token] = $this->collaboratorToken();
 
-        $this->mock(FaceVerificationService::class, function ($mock) {
-            $mock->shouldReceive('enroll')->once();
-        });
+        $this->mock(FaceRecognitionService::class)
+            ->shouldReceive('registerFace')
+            ->once();
 
         $file = UploadedFile::fake()->image('face.jpg');
 
@@ -120,14 +117,12 @@ class UserTest extends TestCase
 
     public function test_admin_can_enroll_face_for_any_user(): void
     {
-        Storage::fake('local');
-
         [, $adminToken] = $this->adminToken();
         $target         = User::factory()->create();
 
-        $this->mock(FaceVerificationService::class, function ($mock) {
-            $mock->shouldReceive('enroll')->once();
-        });
+        $this->mock(FaceRecognitionService::class)
+            ->shouldReceive('registerFace')
+            ->once();
 
         $file = UploadedFile::fake()->image('face.jpg');
 
@@ -139,8 +134,6 @@ class UserTest extends TestCase
 
     public function test_enroll_face_returns_422_for_invalid_file_type(): void
     {
-        Storage::fake('local');
-
         [$user, $token] = $this->collaboratorToken();
 
         $file = UploadedFile::fake()->create('face.pdf', 100, 'application/pdf');
@@ -152,15 +145,12 @@ class UserTest extends TestCase
 
     public function test_enroll_face_returns_422_when_no_face_detected(): void
     {
-        Storage::fake('local');
-
         [$user, $token] = $this->collaboratorToken();
 
-        $this->mock(FaceVerificationService::class, function ($mock) {
-            $mock->shouldReceive('enroll')
-                ->once()
-                ->andThrow(\App\Exceptions\NoFaceDetectedException::class);
-        });
+        $this->mock(FaceRecognitionService::class)
+            ->shouldReceive('registerFace')
+            ->once()
+            ->andThrow(\App\Exceptions\NoFaceDetectedException::class);
 
         $file = UploadedFile::fake()->image('blank.jpg');
 

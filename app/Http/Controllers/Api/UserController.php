@@ -11,6 +11,7 @@ use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Requests\Users\VerifyFaceRequest;
 use App\Http\Resources\UserResource;
+use App\Services\FaceRecognitionService;
 use App\Services\FaceVerificationService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ class UserController extends Controller
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
         private readonly FaceVerificationService $faceVerificationService,
+        private readonly FaceRecognitionService $faceRecognitionService,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -103,13 +105,9 @@ class UserController extends Controller
             return $this->error('User not found', 404);
         }
 
-        $path = $request->file('face')->store("faces/{$id}", 'local');
+        $this->faceRecognitionService->registerFace($user, $request->file('face'));
 
-        $this->faceVerificationService->enroll($id, $path);
-
-        $user = $this->userRepository->findById($id);
-
-        return $this->success(new UserResource($user), 'Face enrolled successfully');
+        return $this->success(new UserResource($user->fresh()), 'Face enrolled successfully');
     }
 
     public function verifyFace(VerifyFaceRequest $request, string $id): JsonResponse
