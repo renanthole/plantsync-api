@@ -65,7 +65,7 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->singleton(RekognitionClient::class, fn () => new RekognitionClient([
             'version'     => 'latest',
-            'region'      => config('aws.rekognition_region'),
+            'region'      => config('aws.region'),
             'credentials' => [
                 'key'    => config('aws.key'),
                 'secret' => config('aws.secret'),

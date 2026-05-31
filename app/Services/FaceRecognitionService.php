@@ -100,16 +100,14 @@ class FaceRecognitionService
     {
         $path = "faces/{$employee->id}.jpg";
 
-        $s3Object = $this->s3->getObject([
-            'Bucket' => config('aws.s3_bucket'),
-            'Key'    => $path,
-        ]);
-
-        $imageBytes = (string) $s3Object->get('Body');
-
         $result = $this->rekognition->indexFaces([
             'CollectionId'        => config('aws.rekognition_collection_id'),
-            'Image'               => ['Bytes' => $imageBytes],
+            'Image'               => [
+                'S3Object' => [
+                    'Bucket' => config('aws.s3_bucket'),
+                    'Name'   => $path,
+                ],
+            ],
             'ExternalImageId'     => "employee_{$employee->id}",
             'DetectionAttributes' => [],
         ]);
