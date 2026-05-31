@@ -44,7 +44,10 @@ class FaceVerificationService
             }
 
             $capturedEmbedding = $this->embeddingExtractor->extract($imagePath);
-            $score = $this->cosineSimilarity($user->face_embedding, $capturedEmbedding);
+            $storedEmbedding = is_string($user->face_embedding)
+                ? json_decode($user->face_embedding, true)
+                : $user->face_embedding;
+            $score = $this->cosineSimilarity($storedEmbedding, $capturedEmbedding);
             $passed = $score >= self::SIMILARITY_THRESHOLD;
 
             return new FaceVerificationResult(
