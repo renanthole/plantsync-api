@@ -69,11 +69,11 @@ class FaceVerificationService
 
     private function verifyWithRekognition(User $user, string $imagePath): FaceVerificationResult
     {
-        $imageBytes = Storage::disk('local')->get($imagePath);
+        $fullPath = Storage::disk('local')->path($imagePath);
 
         $result = $this->rekognition->searchFacesByImage([
             'CollectionId'       => config('aws.rekognition_collection_id'),
-            'Image'              => ['Bytes' => $imageBytes],
+            'Image'              => ['Bytes' => fopen($fullPath, 'r')],
             'FaceMatchThreshold' => (float) config('aws.rekognition_threshold', 70.0),
             'MaxFaces'           => 1,
         ]);
