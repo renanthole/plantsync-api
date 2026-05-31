@@ -24,7 +24,7 @@ class UserResource extends JsonResource
             'reset_password'      => $this->reset_password,
             'tutorial_seen'       => (bool) $this->tutorial_seen,
             'avatar_url'          => $this->avatar_url,
-            'has_face'            => ! empty($this->face_embedding),
+            'has_face'            => ! empty($this->rekognition_face_id),
             'created_at'          => $this->created_at?->toIso8601String(),
             'updated_at'          => $this->updated_at?->toIso8601String(),
         ];
