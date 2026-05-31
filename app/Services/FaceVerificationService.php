@@ -7,6 +7,8 @@ use App\Contracts\Services\FaceEmbeddingExtractorInterface;
 use App\DTOs\FaceVerificationResult;
 use App\Enums\FaceVerificationStatus;
 use App\Exceptions\FaceNotEnrolledException;
+use App\Models\User;
+use Aws\Rekognition\RekognitionClient;
 use Illuminate\Support\Facades\Storage;
 
 use function bcmul;
@@ -18,6 +20,7 @@ class FaceVerificationService
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
         private readonly FaceEmbeddingExtractorInterface $embeddingExtractor,
+        private readonly RekognitionClient $rekognition,
     ) {}
 
     public function enroll(string $userId, string $imagePath): void
@@ -39,8 +42,12 @@ class FaceVerificationService
         try {
             $user = $this->userRepository->findById($collaboratorId);
 
-            if (! $user || empty($user->face_embedding)) {
+            if (! $user || (empty($user->face_embedding) && empty($user->rekognition_face_id))) {
                 throw new FaceNotEnrolledException();
+            }
+
+            if (! empty($user->rekognition_face_id)) {
+                return $this->verifyWithRekognition($user, $imagePath);
             }
 
             $capturedEmbedding = $this->embeddingExtractor->extract($imagePath);
@@ -58,6 +65,39 @@ class FaceVerificationService
         } finally {
             Storage::disk('local')->delete($imagePath);
         }
+    }
+
+    private function verifyWithRekognition(User $user, string $imagePath): FaceVerificationResult
+    {
+        $imageBytes = Storage::disk('local')->get($imagePath);
+
+        $result = $this->rekognition->searchFacesByImage([
+            'CollectionId'       => config('aws.rekognition_collection_id'),
+            'Image'              => ['Bytes' => $imageBytes],
+            'FaceMatchThreshold' => (float) config('aws.rekognition_threshold', 70.0),
+            'MaxFaces'           => 1,
+        ]);
+
+        $matches = $result->get('FaceMatches') ?? [];
+
+        if (empty($matches)) {
+            return new FaceVerificationResult(
+                status: FaceVerificationStatus::Failed,
+                confidenceScore: 0.0,
+                passed: false,
+            );
+        }
+
+        $topMatch      = $matches[0];
+        $matchedFaceId = $topMatch['Face']['FaceId'] ?? null;
+        $confidence    = round(($topMatch['Similarity'] ?? 0) / 100, 3);
+        $passed        = $matchedFaceId === $user->rekognition_face_id;
+
+        return new FaceVerificationResult(
+            status: $passed ? FaceVerificationStatus::Verified : FaceVerificationStatus::Failed,
+            confidenceScore: $confidence,
+            passed: $passed,
+        );
     }
 
     private function cosineSimilarity(array $a, array $b): float
