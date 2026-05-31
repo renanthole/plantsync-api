@@ -16,13 +16,13 @@ class StoreCheckRecordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'shift_id'        => ['required', 'uuid', 'exists:shift_assignments,id'],
-            'type'            => ['required', new Enum(CheckType::class)],
-            'checked_at'      => ['nullable', 'date'],
-            'face_image_path' => ['nullable', 'string', 'max:500'],
-            'latitude'        => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude'       => ['nullable', 'numeric', 'between:-180,180'],
-            'notes'           => ['nullable', 'string'],
+            'shift_id'   => ['required', 'uuid', 'exists:shift_assignments,id'],
+            'type'       => ['required', new Enum(CheckType::class)],
+            'checked_at' => ['nullable', 'date'],
+            'face_image' => ['nullable', 'image', 'max:10240'],
+            'latitude'   => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude'  => ['nullable', 'numeric', 'between:-180,180'],
+            'notes'      => ['nullable', 'string'],
         ];
     }
 }

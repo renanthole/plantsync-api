@@ -35,9 +35,16 @@ class CheckRecordController extends Controller
 
     public function store(StoreCheckRecordRequest $request): JsonResponse
     {
-        $data = array_merge($request->validated(), [
+        $validated = $request->safe()->except('face_image');
+
+        $data = array_merge($validated, [
             'collaborator_id' => $request->user()->id,
         ]);
+
+        if ($request->hasFile('face_image')) {
+            $userId = $request->user()->id;
+            $data['face_image_path'] = $request->file('face_image')->store("faces/{$userId}", 'local');
+        }
 
         $type = CheckType::from($data['type']);
 

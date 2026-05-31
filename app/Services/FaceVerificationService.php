@@ -73,7 +73,7 @@ class FaceVerificationService
 
         $result = $this->rekognition->searchFacesByImage([
             'CollectionId'       => config('aws.rekognition_collection_id'),
-            'Image'              => ['Bytes' => fopen($fullPath, 'r')],
+            'Image'              => ['Bytes' => file_get_contents($fullPath)],
             'FaceMatchThreshold' => (float) config('aws.rekognition_threshold', 70.0),
             'MaxFaces'           => 1,
         ]);
