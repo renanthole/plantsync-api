@@ -50,6 +50,7 @@ Route::prefix('v1')->group(function () {
             Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
             Route::post('users/{id}/verify-face', [UserController::class, 'verifyFace']);
         });
+        Route::patch('users/{id}/tutorial-seen', [UserController::class, 'markTutorialSeen']);
 
         // Shifts
         Route::get('shifts', [ShiftController::class, 'index']);

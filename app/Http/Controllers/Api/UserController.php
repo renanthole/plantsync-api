@@ -6,6 +6,7 @@ use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\CompleteProfileRequest;
 use App\Http\Requests\Users\EnrollFaceRequest;
+use App\Http\Requests\Users\MarkTutorialSeenRequest;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Requests\Users\VerifyFaceRequest;
@@ -130,5 +131,18 @@ class UserController extends Controller
             'confidence' => $result->confidenceScore,
             'message'    => $message,
         ]);
+    }
+
+    public function markTutorialSeen(MarkTutorialSeenRequest $request, string $id): JsonResponse
+    {
+        $user = $this->userRepository->findById($id);
+
+        if (! $user) {
+            return $this->error('User not found', 404);
+        }
+
+        $user = $this->userRepository->update($user, ['tutorial_seen' => true]);
+
+        return $this->success(new UserResource($user));
     }
 }
