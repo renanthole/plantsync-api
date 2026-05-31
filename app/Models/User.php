@@ -31,6 +31,7 @@ class User extends Authenticatable
         'hourly_rate',
         'registration_number',
         'is_active',
+        'reset_password',
         'avatar_url',
         'face_embedding',
         'fcm_token',
@@ -46,7 +47,8 @@ class User extends Authenticatable
     {
         return [
             'password'      => 'hashed',
-            'is_active'     => 'boolean',
+            'is_active'      => 'boolean',
+            'reset_password' => 'boolean',
             'hourly_rate'   => 'decimal:2',
             'face_embedding' => 'array',
             'role'          => UserRole::class,

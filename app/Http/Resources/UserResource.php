@@ -21,6 +21,7 @@ class UserResource extends JsonResource
             'hourly_rate'         => $this->hourly_rate,
             'registration_number' => $this->registration_number,
             'is_active'           => $this->is_active,
+            'reset_password'      => $this->reset_password,
             'avatar_url'          => $this->avatar_url,
             'has_face'            => ! empty($this->face_embedding),
             'created_at'          => $this->created_at?->toIso8601String(),

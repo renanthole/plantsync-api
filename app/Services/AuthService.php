@@ -70,4 +70,12 @@ class AuthService
 
         return response()->json(['message' => __($status)], 200);
     }
+
+    public function changePassword(User $user, string $newPassword): void
+    {
+        $user->update([
+            'password'       => $newPassword,
+            'reset_password' => false,
+        ]);
+    }
 }

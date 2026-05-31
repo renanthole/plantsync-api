@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
@@ -77,5 +78,15 @@ class AuthController extends Controller
         );
 
         return $status;
+    }
+
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $this->authService->changePassword(
+            user: $request->user(),
+            newPassword: $request->string('password')->value(),
+        );
+
+        return $this->success(null, 'Password changed successfully');
     }
 }
