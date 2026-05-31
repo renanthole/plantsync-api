@@ -28,6 +28,8 @@ use App\Services\NotificationService;
 use App\Services\StubFaceEmbeddingExtractor;
 use App\Services\ShiftService;
 use App\Services\UnavailabilityService;
+use Aws\Rekognition\RekognitionClient;
+use Aws\S3\S3Client;
 use Illuminate\Support\ServiceProvider;
 
 class RepositoryServiceProvider extends ServiceProvider
@@ -50,5 +52,24 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(CheckRecordServiceInterface::class, CheckRecordService::class);
         $this->app->bind(UnavailabilityServiceInterface::class, UnavailabilityService::class);
         $this->app->bind(NotificationServiceInterface::class, NotificationService::class);
+
+        // AWS clients
+        $this->app->singleton(S3Client::class, fn () => new S3Client([
+            'version'     => 'latest',
+            'region'      => config('aws.region'),
+            'credentials' => [
+                'key'    => config('aws.key'),
+                'secret' => config('aws.secret'),
+            ],
+        ]));
+
+        $this->app->singleton(RekognitionClient::class, fn () => new RekognitionClient([
+            'version'     => 'latest',
+            'region'      => config('aws.region'),
+            'credentials' => [
+                'key'    => config('aws.key'),
+                'secret' => config('aws.secret'),
+            ],
+        ]));
     }
 }

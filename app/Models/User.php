@@ -35,6 +35,7 @@ class User extends Authenticatable
         'tutorial_seen',
         'avatar_url',
         'face_embedding',
+        'rekognition_face_id',
         'fcm_token',
     ];
 

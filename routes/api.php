@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AlertController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckRecordController;
+use App\Http\Controllers\Api\FaceRecognitionController;
 use App\Http\Controllers\Api\FinancialTaskController;
 use App\Http\Controllers\Api\HandoverController;
 use App\Http\Controllers\Api\HoursDemandController;
@@ -115,5 +116,11 @@ Route::prefix('v1')->group(function () {
             Route::put('alerts/{id}', [AlertController::class, 'update']);
             Route::delete('alerts/{id}', [AlertController::class, 'destroy']);
         });
+
+        // Face Recognition (Rekognition) — cadastro de face (apenas admin)
+        Route::middleware('admin')->post('employees/{employee}/face', [FaceRecognitionController::class, 'enrollFace']);
     });
+
+    // Timeclock punch — autenticado pela própria biometria, sem token Sanctum
+    Route::post('timeclock/punch', [FaceRecognitionController::class, 'punch']);
 });
