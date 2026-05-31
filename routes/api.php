@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function () {
         });
         Route::get('users/{id}', [UserController::class, 'show']);
         Route::middleware('self_or_admin')->group(function () {
+            Route::patch('users/{id}/complete-profile', [UserController::class, 'completeProfile']);
             Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
             Route::post('users/{id}/verify-face', [UserController::class, 'verifyFace']);
         });

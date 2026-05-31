@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Users\CompleteProfileRequest;
 use App\Http\Requests\Users\EnrollFaceRequest;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
@@ -78,6 +79,19 @@ class UserController extends Controller
         $this->userRepository->delete($user);
 
         return $this->success(null, 'User deleted successfully');
+    }
+
+    public function completeProfile(CompleteProfileRequest $request, string $id): JsonResponse
+    {
+        $user = $this->userRepository->findById($id);
+
+        if (! $user) {
+            return $this->error('User not found', 404);
+        }
+
+        $user = $this->userRepository->update($user, $request->validated());
+
+        return $this->success(new UserResource($user), 'Profile completed successfully');
     }
 
     public function enrollFace(EnrollFaceRequest $request, string $id): JsonResponse
