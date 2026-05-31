@@ -90,6 +90,42 @@ class FaceRecognitionService
     }
 
     /**
+     * Re-indexa a foto já existente no S3 (faces/{id}.jpg) na collection do Rekognition.
+     * Útil ao migrar de região sem precisar re-upload.
+     *
+     * @throws NoFaceDetectedException
+     * @throws MultipleFacesException
+     */
+    public function reindexFromS3(User $employee): void
+    {
+        $path = "faces/{$employee->id}.jpg";
+
+        $result = $this->rekognition->indexFaces([
+            'CollectionId'        => config('aws.rekognition_collection_id'),
+            'Image'               => [
+                'S3Object' => [
+                    'Bucket' => config('aws.s3_bucket'),
+                    'Name'   => $path,
+                ],
+            ],
+            'ExternalImageId'     => "employee_{$employee->id}",
+            'DetectionAttributes' => [],
+        ]);
+
+        $faceRecords = $result->get('FaceRecords') ?? [];
+
+        if (empty($faceRecords)) {
+            throw new NoFaceDetectedException();
+        }
+
+        if (count($faceRecords) > 1) {
+            throw new MultipleFacesException();
+        }
+
+        $employee->update(['rekognition_face_id' => $faceRecords[0]['Face']['FaceId']]);
+    }
+
+    /**
      * Faz upload temporário do frame, busca por similaridade no Rekognition
      * e retorna FaceMatchResult (employee + URL do frame) ou null se abaixo do threshold.
      */
