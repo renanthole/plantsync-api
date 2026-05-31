@@ -9,6 +9,7 @@ use App\Exceptions\NoFaceDetectedException;
 use App\Models\User;
 use Aws\Rekognition\RekognitionClient;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class FaceRecognitionService
@@ -29,7 +30,16 @@ class FaceRecognitionService
     {
         $path = "faces/{$employee->id}.jpg";
 
+        Log::info('[FaceRecognition] registerFace iniciado', [
+            'employee_id' => $employee->id,
+            's3_path'     => $path,
+            'collection'  => config('aws.rekognition_collection_id'),
+            'bucket'      => config('aws.s3_bucket'),
+        ]);
+
         $this->s3Service->upload($photo, $path);
+
+        Log::info('[FaceRecognition] Upload S3 concluído', ['path' => $path]);
 
         $result = $this->rekognition->indexFaces([
             'CollectionId'        => config('aws.rekognition_collection_id'),
@@ -43,7 +53,17 @@ class FaceRecognitionService
             'DetectionAttributes' => [],
         ]);
 
-        $faceRecords = $result->get('FaceRecords') ?? [];
+        $faceRecords    = $result->get('FaceRecords') ?? [];
+        $unindexedFaces = $result->get('UnindexedFaces') ?? [];
+
+        Log::info('[FaceRecognition] IndexFaces resposta', [
+            'face_records_count'    => count($faceRecords),
+            'unindexed_faces_count' => count($unindexedFaces),
+            'unindexed_reasons'     => array_map(
+                fn ($u) => $u['Reasons'] ?? [],
+                $unindexedFaces,
+            ),
+        ]);
 
         if (empty($faceRecords)) {
             throw new NoFaceDetectedException();
@@ -55,7 +75,18 @@ class FaceRecognitionService
 
         $faceId = $faceRecords[0]['Face']['FaceId'];
 
-        $employee->update(['rekognition_face_id' => $faceId]);
+        Log::info('[FaceRecognition] Salvando FaceId', [
+            'employee_id' => $employee->id,
+            'face_id'     => $faceId,
+        ]);
+
+        $updated = $employee->update(['rekognition_face_id' => $faceId]);
+
+        Log::info('[FaceRecognition] Update resultado', [
+            'employee_id' => $employee->id,
+            'updated'     => $updated,
+            'face_id_atual' => $employee->rekognition_face_id,
+        ]);
     }
 
     /**
