@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\NewAccessToken;
 
@@ -42,5 +44,30 @@ class AuthService
     public function logout(User $user): void
     {
         $user->currentAccessToken()->delete();
+    }
+
+    public function sendPasswordResetLink(string $email): void
+    {
+        $user = $this->userRepository->findByEmail($email);
+
+        if ($user) {
+            Password::sendResetLink(['email' => $email]);
+        }
+    }
+
+    public function resetPassword(string $email, string $token, string $password): JsonResponse
+    {
+        $status = Password::reset(
+            ['email' => $email, 'password' => $password, 'password_confirmation' => $password, 'token' => $token],
+            function ($user, $password) {
+                $user->forceFill(['password' => bcrypt($password)])->save();
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json(['message' => __($status)], 422);
+        }
+
+        return response()->json(['message' => __($status)], 200);
     }
 }

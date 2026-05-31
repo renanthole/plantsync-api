@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
 use App\Services\AuthService;
 use App\Traits\ApiResponse;
@@ -57,5 +59,23 @@ class AuthController extends Controller
         $request->user()->update(['fcm_token' => null]);
 
         return response()->json(['message' => 'Success']);
+    }
+
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $this->authService->sendPasswordResetLink($request->string('email')->value());
+
+        return response()->json(['message' => 'If the email exists, a password reset link has been sent.']);
+    }
+
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $status = $this->authService->resetPassword(
+            email: $request->string('email')->value(),
+            token: $request->string('token')->value(),
+            password: $request->string('password')->value()
+        );
+
+        return $status;
     }
 }
