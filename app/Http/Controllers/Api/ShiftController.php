@@ -77,7 +77,7 @@ class ShiftController extends Controller
             return $this->error('Shift not found', 404);
         }
 
-        if (! $shift->status->is(ShiftStatus::Pending)) {
+        if (! $shift->status === ShiftStatus::Pending) {
             return $this->error('Only pending shifts can be deleted', 400);
         }
 
