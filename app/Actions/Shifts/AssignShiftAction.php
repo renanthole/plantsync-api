@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\Shifts;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Contracts\Services\ShiftServiceInterface;
+use App\Events\ShiftAssigned;
 use App\Models\ShiftAssignment;
 
 class AssignShiftAction
@@ -15,6 +18,10 @@ class AssignShiftAction
 
     public function execute(array $data): ShiftAssignment
     {
-        return $this->shiftService->assign($data);
+        $shift = $this->shiftService->assign($data);
+
+        ShiftAssigned::dispatch($shift);
+
+        return $shift;
     }
 }

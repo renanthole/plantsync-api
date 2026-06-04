@@ -21,7 +21,15 @@ class SendShiftAssignedNotification
             type: NotificationType::ShiftAssigned,
             data: [
                 'title'   => 'Novo Plantão Atribuído',
-                'message' => "Você recebeu um plantão em {$shift->date->toDateString()} ({$shift->periods}) no setor {$shift->sector}.",
+                'message' => "Você recebeu um plantão em {$shift->date->toDateString()} no setor {$shift->sector}.",
+            ],
+        );
+
+        $this->notificationService->sendToAdmins(
+            type: NotificationType::ShiftAssigned,
+            data: [
+                'title'   => 'Plantão Atribuído',
+                'message' => "Plantão de {$shift->collaborator_name} em {$shift->date->toDateString()} no setor {$shift->sector} foi criado.",
             ],
         );
     }

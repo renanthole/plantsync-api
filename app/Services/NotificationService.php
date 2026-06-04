@@ -108,6 +108,15 @@ class NotificationService implements NotificationServiceInterface
         });
     }
 
+    public function sendToAdmins(NotificationType $type, array $data): void
+    {
+        User::where('is_active', true)
+            ->where('role', \App\Enums\UserRole::Admin->value)
+            ->each(function (User $user) use ($type, $data) {
+                $this->send($user->id, $type, $data);
+            });
+    }
+
     public function markAsRead(Notification $notification): void
     {
         $this->notificationRepository->update($notification, [

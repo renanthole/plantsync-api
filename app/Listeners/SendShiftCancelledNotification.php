@@ -21,7 +21,15 @@ class SendShiftCancelledNotification
             type: NotificationType::ShiftCancelled,
             data: [
                 'title'   => 'Plantão Cancelado',
-                'message' => "Seu plantão em {$shift->date->toDateString()} ({$shift->periods}) no setor {$shift->sector} foi cancelado.",
+                'message' => "Seu plantão em {$shift->date->toDateString()} no setor {$shift->sector} foi cancelado.",
+            ],
+        );
+
+        $this->notificationService->sendToAdmins(
+            type: NotificationType::ShiftCancelled,
+            data: [
+                'title'   => 'Plantão Cancelado',
+                'message' => "Plantão de {$shift->collaborator_name} em {$shift->date->toDateString()} no setor {$shift->sector} foi cancelado.",
             ],
         );
     }

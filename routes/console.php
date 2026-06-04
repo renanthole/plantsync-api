@@ -1,8 +1,10 @@
 <?php
 
 use App\Console\Commands\GenerateFinancialOccurrencesCommand;
+use App\Console\Commands\NotifyFinancialAlertsCommand;
 use App\Console\Commands\NotifyUpcomingShiftsCommand;
 use App\Console\Commands\RemindUnavailabilitySubmissionCommand;
+use App\Console\Commands\SendShiftRemindersCommand;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -14,3 +16,5 @@ Artisan::command('inspire', function () {
 Schedule::command(GenerateFinancialOccurrencesCommand::class)->monthlyOn(1, '00:00');
 Schedule::command(NotifyUpcomingShiftsCommand::class)->hourly();
 Schedule::command(RemindUnavailabilitySubmissionCommand::class)->dailyAt('08:00');
+Schedule::command(SendShiftRemindersCommand::class)->everyMinute();
+Schedule::command(NotifyFinancialAlertsCommand::class)->dailyAt('08:00');

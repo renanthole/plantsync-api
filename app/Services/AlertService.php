@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Contracts\Repositories\AlertRepositoryInterface;
+use App\Events\NewBoardAlertCreated;
 use App\Models\Alert;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -20,6 +23,8 @@ class AlertService
     public function create(array $data): Alert
     {
         $alert = $this->alertRepository->create($data);
+
+        NewBoardAlertCreated::dispatch($alert->load('user'));
 
         return $alert->load('user');
     }

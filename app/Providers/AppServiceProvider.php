@@ -2,14 +2,20 @@
 
 namespace App\Providers;
 
+use App\Events\NewBoardAlertCreated;
 use App\Events\ShiftAssigned;
 use App\Events\ShiftCancelled;
+use App\Events\ShiftUpdated;
 use App\Events\UnavailabilityApproved;
 use App\Events\UnavailabilityRejected;
+use App\Events\UnavailabilitySubmitted;
+use App\Listeners\SendNewBoardAlertNotification;
 use App\Listeners\SendShiftAssignedNotification;
 use App\Listeners\SendShiftCancelledNotification;
+use App\Listeners\SendShiftUpdatedNotification;
 use App\Listeners\SendUnavailabilityApprovedNotification;
 use App\Listeners\SendUnavailabilityRejectedNotification;
+use App\Listeners\SendUnavailabilitySubmittedNotification;
 use App\Models\User;
 use App\Observers\UserObserver;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -26,12 +32,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(ShiftAssigned::class, SendShiftAssignedNotification::class);
+        Event::listen(ShiftUpdated::class, SendShiftUpdatedNotification::class);
         Event::listen(ShiftCancelled::class, SendShiftCancelledNotification::class);
+        Event::listen(UnavailabilitySubmitted::class, SendUnavailabilitySubmittedNotification::class);
         Event::listen(UnavailabilityApproved::class, SendUnavailabilityApprovedNotification::class);
         Event::listen(UnavailabilityRejected::class, SendUnavailabilityRejectedNotification::class);
+        Event::listen(NewBoardAlertCreated::class, SendNewBoardAlertNotification::class);
 
-        // A rota "password.reset" agora existe como página web (web.php),
-        // funcionando em qualquer browser — PC ou mobile.
         ResetPassword::createUrlUsing(function (object $user, string $token): string {
             return route('password.reset', ['token' => $token, 'email' => $user->email]);
         });

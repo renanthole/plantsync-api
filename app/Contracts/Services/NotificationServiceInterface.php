@@ -11,6 +11,8 @@ interface NotificationServiceInterface
 
     public function sendToAll(NotificationType $type, array $data): void;
 
+    public function sendToAdmins(NotificationType $type, array $data): void;
+
     public function markAsRead(Notification $notification): void;
 
     public function markAllAsRead(string $userId): void;

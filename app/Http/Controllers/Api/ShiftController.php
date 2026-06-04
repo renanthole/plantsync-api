@@ -64,6 +64,8 @@ class ShiftController extends Controller
 
         $shift = $this->shiftRepository->update($shift, $request->validated());
 
+        \App\Events\ShiftUpdated::dispatch($shift);
+
         return $this->success(new ShiftResource($shift), 'Shift updated successfully');
     }
 

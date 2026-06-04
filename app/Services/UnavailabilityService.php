@@ -7,6 +7,7 @@ use App\Contracts\Services\UnavailabilityServiceInterface;
 use App\Enums\UnavailabilityStatus;
 use App\Events\UnavailabilityApproved;
 use App\Events\UnavailabilityRejected;
+use App\Events\UnavailabilitySubmitted;
 use App\Models\UnavailabilityGrid;
 use Illuminate\Validation\ValidationException;
 
@@ -81,9 +82,13 @@ class UnavailabilityService implements UnavailabilityServiceInterface
             ]);
         }
 
-        return $this->unavailabilityRepository->update($grid, [
+        $grid = $this->unavailabilityRepository->update($grid, [
             'status' => UnavailabilityStatus::Submitted->value,
         ]);
+
+        UnavailabilitySubmitted::dispatch($grid);
+
+        return $grid;
     }
 
     public function approve(UnavailabilityGrid $grid): UnavailabilityGrid
