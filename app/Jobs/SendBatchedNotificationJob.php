@@ -45,15 +45,15 @@ class SendBatchedNotificationJob implements ShouldQueue
         return match ($this->type) {
             NotificationType::ShiftAssigned => [
                 'title'   => 'Novos Plantões Atribuídos',
-                'message' => "Você recebeu {$count} novos plantões.",
+                'message' => "Você recebeu novos plantões.",
             ],
             NotificationType::ShiftUpdated => [
                 'title'   => 'Plantões Atualizados',
-                'message' => "{$count} plantões foram atualizados.",
+                'message' => "Alguns plantões foram atualizados.",
             ],
             NotificationType::ShiftCancelled => [
                 'title'   => 'Plantões Cancelados',
-                'message' => "{$count} plantões foram cancelados.",
+                'message' => "Alguns plantões foram cancelados.",
             ],
             default => [
                 'title'   => 'Novas notificações',
