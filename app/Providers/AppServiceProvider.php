@@ -10,6 +10,8 @@ use App\Listeners\SendShiftAssignedNotification;
 use App\Listeners\SendShiftCancelledNotification;
 use App\Listeners\SendUnavailabilityApprovedNotification;
 use App\Listeners\SendUnavailabilityRejectedNotification;
+use App\Models\User;
+use App\Observers\UserObserver;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        User::observe(UserObserver::class);
+
         Event::listen(ShiftAssigned::class, SendShiftAssignedNotification::class);
         Event::listen(ShiftCancelled::class, SendShiftCancelledNotification::class);
         Event::listen(UnavailabilityApproved::class, SendUnavailabilityApprovedNotification::class);
