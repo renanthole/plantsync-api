@@ -18,10 +18,10 @@ class SendBatchedNotificationJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /**
-     * @param string|null $userId  null = enviar para todos os admins
+     * @param string $userId  ID do usuário destinatário
      */
     public function __construct(
-        private readonly ?string $userId,
+        private readonly string $userId,
         private readonly NotificationType $type,
         private readonly string $batchKey,
     ) {}
@@ -37,11 +37,7 @@ class SendBatchedNotificationJob implements ShouldQueue
         $count = count($items);
         $data  = $count === 1 ? $items[0] : $this->buildSummary($count);
 
-        if ($this->userId !== null) {
-            $notificationService->send($this->userId, $this->type, $data);
-        } else {
-            $notificationService->sendToAdmins($this->type, $data);
-        }
+        $notificationService->send($this->userId, $this->type, $data);
     }
 
     private function buildSummary(int $count): array

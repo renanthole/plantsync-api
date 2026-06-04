@@ -210,8 +210,8 @@ class SendShiftRemindersCommand extends Command
 
         return ShiftAssignment::whereDate('date', $target->toDateString())
             ->whereNotIn('status', [ShiftStatus::Cancelled->value, ShiftStatus::Completed->value])
-            ->where($timeColumn, '>=', $from)
-            ->where($timeColumn, '<=', $to)
+            ->whereTime($timeColumn, '>=', $from->toTimeString())
+            ->whereTime($timeColumn, '<=', $to->toTimeString())
             ->with(['checkRecords'])
             ->get();
     }

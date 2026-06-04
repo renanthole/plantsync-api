@@ -31,6 +31,7 @@ class SendShiftAssignedNotification
                 'title'   => 'Plantão Atribuído',
                 'message' => "Plantão de {$shift->collaborator_name} em {$shift->date->toDateString()} no setor {$shift->sector} foi criado.",
             ],
+            excludeUserIds: [$shift->collaborator_id],
         );
     }
 }

@@ -31,6 +31,7 @@ class SendShiftCancelledNotification
                 'title'   => 'Plantão Cancelado',
                 'message' => "Plantão de {$shift->collaborator_name} em {$shift->date->toDateString()} no setor {$shift->sector} foi cancelado.",
             ],
+            excludeUserIds: [$shift->collaborator_id],
         );
     }
 }

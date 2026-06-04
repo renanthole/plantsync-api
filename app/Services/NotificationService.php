@@ -133,20 +133,14 @@ class NotificationService implements NotificationServiceInterface
         }
     }
 
-    public function sendDebouncedToAdmins(NotificationType $type, array $data, int $windowSeconds = 30): void
+    public function sendDebouncedToAdmins(NotificationType $type, array $data, int $windowSeconds = 30, array $excludeUserIds = []): void
     {
-        $batchKey = "notif_batch_{$type->value}_admins";
-        $jobKey   = "notif_batch_job_{$type->value}_admins";
-
-        $batch   = Cache::get($batchKey, []);
-        $batch[] = $data;
-        Cache::put($batchKey, $batch, $windowSeconds + 10);
-
-        if (! Cache::has($jobKey)) {
-            Cache::put($jobKey, true, $windowSeconds + 5);
-            \App\Jobs\SendBatchedNotificationJob::dispatch(null, $type, $batchKey)
-                ->delay($windowSeconds);
-        }
+        User::where('is_active', true)
+            ->where('role', \App\Enums\UserRole::Admin->value)
+            ->when($excludeUserIds, fn ($q) => $q->whereNotIn('id', $excludeUserIds))
+            ->each(function (User $user) use ($type, $data, $windowSeconds) {
+                $this->sendDebounced($user->id, $type, $data, $windowSeconds);
+            });
     }
 
     public function markAsRead(Notification $notification): void

@@ -33,6 +33,7 @@ class SendShiftUpdatedNotification
                 'title'   => 'Plantão Atualizado',
                 'message' => "Plantão de {$shift->collaborator_name} em {$shift->date->toDateString()} no setor {$shift->sector} foi atualizado.",
             ],
+            excludeUserIds: [$shift->collaborator_id],
         );
     }
 }
