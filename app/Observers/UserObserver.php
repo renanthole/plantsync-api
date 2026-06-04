@@ -6,9 +6,10 @@ namespace App\Observers;
 
 use App\Mail\WelcomeUserMail;
 use App\Models\User;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Facades\Mail;
 
-class UserObserver
+class UserObserver implements ShouldHandleEventsAfterCommit
 {
     /**
      * Handle the User "created" event.

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bem-vindo ao PlantSync!</title>
+    <title>Bem-vindo ao MovGuard!</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -101,7 +101,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Bem-vindo ao PlantSync!</h1>
+            <h1>Bem-vindo ao MovGuard!</h1>
         </div>
 
         <div class="body">
@@ -126,7 +126,7 @@
             <p class="section-title">1. Atualize seus dados pessoais</p>
             <div class="steps">
                 <ol>
-                    <li>Abra o aplicativo e faça login com o e-mail e senha cadastrados.</li>
+                    <li>Abra o aplicativo e faça login com o e-mail e senha (12345678) cadastrados.</li>
                     <li>Acesse o menu <strong>Perfil</strong> no canto inferior direito.</li>
                     <li>Toque em <strong>Editar dados</strong> e preencha todas as informações solicitadas.</li>
                     <li>Salve as alterações.</li>
@@ -153,7 +153,7 @@
         </div>
 
         <div class="footer">
-            &copy; {{ date('Y') }} PlantSync &mdash; Este é um e-mail automático, por favor não responda.
+            &copy; {{ date('Y') }} MovGuard &mdash; Este é um e-mail automático, por favor não responda.
         </div>
     </div>
 </body>

@@ -25,8 +25,6 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        User::observe(UserObserver::class);
-
         Event::listen(ShiftAssigned::class, SendShiftAssignedNotification::class);
         Event::listen(ShiftCancelled::class, SendShiftCancelledNotification::class);
         Event::listen(UnavailabilityApproved::class, SendUnavailabilityApprovedNotification::class);
