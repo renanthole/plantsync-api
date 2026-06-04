@@ -16,7 +16,7 @@ class SendShiftAssignedNotification
     {
         $shift = $event->shift;
 
-        $this->notificationService->send(
+        $this->notificationService->sendDebounced(
             userId: $shift->collaborator_id,
             type: NotificationType::ShiftAssigned,
             data: [
@@ -25,7 +25,7 @@ class SendShiftAssignedNotification
             ],
         );
 
-        $this->notificationService->sendToAdmins(
+        $this->notificationService->sendDebouncedToAdmins(
             type: NotificationType::ShiftAssigned,
             data: [
                 'title'   => 'Plantão Atribuído',

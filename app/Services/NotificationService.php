@@ -117,6 +117,38 @@ class NotificationService implements NotificationServiceInterface
             });
     }
 
+    public function sendDebounced(string $userId, NotificationType $type, array $data, int $windowSeconds = 30): void
+    {
+        $batchKey = "notif_batch_{$type->value}_{$userId}";
+        $jobKey   = "notif_batch_job_{$type->value}_{$userId}";
+
+        $batch   = Cache::get($batchKey, []);
+        $batch[] = $data;
+        Cache::put($batchKey, $batch, $windowSeconds + 10);
+
+        if (! Cache::has($jobKey)) {
+            Cache::put($jobKey, true, $windowSeconds + 5);
+            \App\Jobs\SendBatchedNotificationJob::dispatch($userId, $type, $batchKey)
+                ->delay($windowSeconds);
+        }
+    }
+
+    public function sendDebouncedToAdmins(NotificationType $type, array $data, int $windowSeconds = 30): void
+    {
+        $batchKey = "notif_batch_{$type->value}_admins";
+        $jobKey   = "notif_batch_job_{$type->value}_admins";
+
+        $batch   = Cache::get($batchKey, []);
+        $batch[] = $data;
+        Cache::put($batchKey, $batch, $windowSeconds + 10);
+
+        if (! Cache::has($jobKey)) {
+            Cache::put($jobKey, true, $windowSeconds + 5);
+            \App\Jobs\SendBatchedNotificationJob::dispatch(null, $type, $batchKey)
+                ->delay($windowSeconds);
+        }
+    }
+
     public function markAsRead(Notification $notification): void
     {
         $this->notificationRepository->update($notification, [

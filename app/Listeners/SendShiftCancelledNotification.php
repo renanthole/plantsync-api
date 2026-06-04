@@ -16,7 +16,7 @@ class SendShiftCancelledNotification
     {
         $shift = $event->shift;
 
-        $this->notificationService->send(
+        $this->notificationService->sendDebounced(
             userId: $shift->collaborator_id,
             type: NotificationType::ShiftCancelled,
             data: [
@@ -25,7 +25,7 @@ class SendShiftCancelledNotification
             ],
         );
 
-        $this->notificationService->sendToAdmins(
+        $this->notificationService->sendDebouncedToAdmins(
             type: NotificationType::ShiftCancelled,
             data: [
                 'title'   => 'Plantão Cancelado',
