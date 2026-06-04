@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->admin()->create([
+        User::admin()->create([
             'name'  => 'Renan Rodrigues de Oliveira',
             'email' => 'renanzip2@gmail.com',
             'reset_password' => true
