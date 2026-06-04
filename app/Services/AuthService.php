@@ -35,6 +35,13 @@ class AuthService
         $expiration = (int) config('sanctum.expiration');
         $token = $user->createToken($deviceName, ['*'], $expiration > 0 ? now()->addMinutes($expiration) : null);
 
+        $loginLog = $user->loginLogs()->create([
+            'logged_in_at' => now(),
+            'ip_address'   => request()->ip(),
+            'user_agent'   => request()->header('User-Agent'),
+            'device'       => $deviceName,
+        ]);
+
         return [
             'user'  => $user,
             'token' => $token->plainTextToken,

@@ -103,6 +103,11 @@ class User extends Authenticatable
         return $this->hasMany(Notification::class, 'user_id');
     }
 
+    public function loginLogs(): HasMany
+    {
+        return $this->hasMany(LoginLog::class, 'user_id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
