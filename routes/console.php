@@ -16,5 +16,5 @@ Artisan::command('inspire', function () {
 Schedule::command(GenerateFinancialOccurrencesCommand::class)->monthlyOn(1, '00:00');
 Schedule::command(NotifyUpcomingShiftsCommand::class)->hourly();
 Schedule::command(RemindUnavailabilitySubmissionCommand::class)->dailyAt('08:00');
-Schedule::command(SendShiftRemindersCommand::class)->everyMinute();
+Schedule::command(SendShiftRemindersCommand::class)->everyMinute()->withoutOverlapping()->runInBackground();
 Schedule::command(NotifyFinancialAlertsCommand::class)->dailyAt('08:00');

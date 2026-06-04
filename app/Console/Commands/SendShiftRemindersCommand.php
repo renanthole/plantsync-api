@@ -54,7 +54,7 @@ class SendShiftRemindersCommand extends Command
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_start_pre_{$shift->id}_{$minutes}";
 
-                    if (Cache::has($cacheKey)) {
+                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
                         return;
                     }
 
@@ -66,8 +66,6 @@ class SendShiftRemindersCommand extends Command
                             'message' => "Seu plantão no setor {$shift->sector} começa em {$minutes} minutos.",
                         ],
                     );
-
-                    Cache::put($cacheKey, true, self::CACHE_TTL_SECONDS);
                 });
         }
     }
@@ -78,7 +76,7 @@ class SendShiftRemindersCommand extends Command
             ->each(function (ShiftAssignment $shift) {
                 $cacheKey = "shift_start_alert_{$shift->id}";
 
-                if (Cache::has($cacheKey)) {
+                if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
                     return;
                 }
 
@@ -90,8 +88,6 @@ class SendShiftRemindersCommand extends Command
                         'message' => "Seu plantão no setor {$shift->sector} começa agora. Realize o check-in.",
                     ],
                 );
-
-                Cache::put($cacheKey, true, self::CACHE_TTL_SECONDS);
             });
     }
 
@@ -105,7 +101,7 @@ class SendShiftRemindersCommand extends Command
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_start_overdue_{$shift->id}_{$minutes}";
 
-                    if (Cache::has($cacheKey)) {
+                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
                         return;
                     }
 
@@ -117,8 +113,6 @@ class SendShiftRemindersCommand extends Command
                             'message' => "Seu plantão no setor {$shift->sector} começou há {$minutes} minutos e o check-in ainda não foi registrado.",
                         ],
                     );
-
-                    Cache::put($cacheKey, true, self::CACHE_TTL_SECONDS);
                 });
         }
     }
@@ -133,7 +127,7 @@ class SendShiftRemindersCommand extends Command
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_end_pre_{$shift->id}_{$minutes}";
 
-                    if (Cache::has($cacheKey)) {
+                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
                         return;
                     }
 
@@ -145,8 +139,6 @@ class SendShiftRemindersCommand extends Command
                             'message' => "Seu plantão no setor {$shift->sector} termina em {$minutes} minutos.",
                         ],
                     );
-
-                    Cache::put($cacheKey, true, self::CACHE_TTL_SECONDS);
                 });
         }
     }
@@ -158,7 +150,7 @@ class SendShiftRemindersCommand extends Command
             ->each(function (ShiftAssignment $shift) {
                 $cacheKey = "shift_end_alert_{$shift->id}";
 
-                if (Cache::has($cacheKey)) {
+                if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
                     return;
                 }
 
@@ -170,8 +162,6 @@ class SendShiftRemindersCommand extends Command
                         'message' => "Seu plantão no setor {$shift->sector} termina agora. Realize o check-out.",
                     ],
                 );
-
-                Cache::put($cacheKey, true, self::CACHE_TTL_SECONDS);
             });
     }
 
@@ -185,7 +175,7 @@ class SendShiftRemindersCommand extends Command
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_end_overdue_{$shift->id}_{$minutes}";
 
-                    if (Cache::has($cacheKey)) {
+                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
                         return;
                     }
 
@@ -197,8 +187,6 @@ class SendShiftRemindersCommand extends Command
                             'message' => "Seu plantão no setor {$shift->sector} terminou há {$minutes} minutos e o check-out ainda não foi registrado.",
                         ],
                     );
-
-                    Cache::put($cacheKey, true, self::CACHE_TTL_SECONDS);
                 });
         }
     }

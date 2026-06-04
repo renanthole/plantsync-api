@@ -121,16 +121,18 @@ class NotificationService implements NotificationServiceInterface
     {
         $batchKey = "notif_batch_{$type->value}_{$userId}";
         $jobKey   = "notif_batch_job_{$type->value}_{$userId}";
+        $lockKey  = "notif_batch_lock_{$type->value}_{$userId}";
 
-        $batch   = Cache::get($batchKey, []);
-        $batch[] = $data;
-        Cache::put($batchKey, $batch, $windowSeconds + 10);
+        Cache::lock($lockKey, 5)->block(3, function () use ($batchKey, $jobKey, $data, $type, $userId, $windowSeconds) {
+            $batch   = Cache::get($batchKey, []);
+            $batch[] = $data;
+            Cache::put($batchKey, $batch, $windowSeconds + 10);
 
-        if (! Cache::has($jobKey)) {
-            Cache::put($jobKey, true, $windowSeconds + 5);
-            \App\Jobs\SendBatchedNotificationJob::dispatch($userId, $type, $batchKey)
-                ->delay($windowSeconds);
-        }
+            if (Cache::add($jobKey, true, $windowSeconds + 5)) {
+                \App\Jobs\SendBatchedNotificationJob::dispatch($userId, $type, $batchKey)
+                    ->delay($windowSeconds);
+            }
+        });
     }
 
     public function sendDebouncedToAdmins(NotificationType $type, array $data, int $windowSeconds = 30, array $excludeUserIds = []): void
