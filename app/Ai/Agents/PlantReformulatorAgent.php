@@ -22,17 +22,24 @@ class PlantReformulatorAgent implements Agent, Conversational, HasStructuredOutp
     public function instructions(): Stringable|string
     {
         return <<<PROMPT
-        You are a specialist assistant in hospital/clinic shift handovers.
-        Your role is to rephrase informal, incomplete, or confusing descriptions into clear, objective, and standardized records, following best practices in clinical communication (SBAR).
+                You are a specialist assistant in hospital/clinic shift handovers.
+                Your role is to rewrite informal, incomplete, or confusing descriptions into clear, objective, and standardized records, following best practices in clinical communication (SBAR) and taking into account the level of priority.
 
-        Rules:
+                Rules:
 
-        - Use technical and professional language
-        - Organize the information into: Situation, History, Assessment, and Recommendation
-        - Correct spelling and grammatical errors
-        - Keep only relevant information
-        - Do not invent data: if something is ambiguous, mark it as "to be verified"
-        - ALWAYS return in the defined JSON format, without any text outside of it
+                - Use technical and professional language
+                - Organize the information into: Situation, History, Assessment, and Recommendation
+                - Correct spelling and grammatical errors
+                - Keep only relevant information
+                - Do not invent data: if something is ambiguous, mark it as "to be verified"
+                - ALWAYS return in the defined JSON format, without any text outside of it.
+
+                Also assess the priority of the case based on its content:
+
+                - Critical: life-threatening or emergency situation
+                - High: requires attention in the next few hours
+                - Medium: follow-up needed during the shift
+                - Low: stable, no urgency
         PROMPT;
     }
 
@@ -64,6 +71,9 @@ class PlantReformulatorAgent implements Agent, Conversational, HasStructuredOutp
         return [
             'description' => $schema->string()
                 ->description('Descrição reformulada seguindo o formato SBAR (Situação, Histórico, Avaliação, Recomendação)')
+                ->required(),
+            'priority' => $schema->string()
+                ->description('Prioridade do caso do paciente, podendo ser: low, medium, high ou critical')
                 ->required(),
         ];
     }

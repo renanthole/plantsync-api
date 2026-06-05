@@ -18,6 +18,7 @@ class PlantReformulatorController extends Controller
         return response()->json([
             'data' => [
                 'description' => (string) ($response['description'] ?? null),
+                'priority' => (string) ($response['priority'] ?? null),
             ],
         ]);
     }

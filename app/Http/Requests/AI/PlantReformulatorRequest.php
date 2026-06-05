@@ -24,6 +24,7 @@ class PlantReformulatorRequest extends FormRequest
     {
         return [
             'description' => 'required|string|min:10|max:2000',
+            'priority' => 'sometimes|string|in:low,medium,high,critical',
         ];
     }
 }
