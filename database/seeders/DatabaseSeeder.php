@@ -26,5 +26,13 @@ class DatabaseSeeder extends Seeder
             'role' => UserRole::Admin,
             'reset_password' => true
         ]);
+
+        User::create([
+            'name'  => 'Fernanda Menezes de Siqueira Santana Alves',
+            'email' => 'ferfisioterapia.alves@gmail.com',
+            'password' => Hash::make('12345678'),
+            'role' => UserRole::Admin,
+            'reset_password' => true
+        ]);
     }
 }
