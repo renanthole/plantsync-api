@@ -75,6 +75,8 @@ Route::prefix('v1')->group(function () {
         Route::get('handovers/{id}', [HandoverController::class, 'show']);
         Route::patch('handovers/{id}/receive', [HandoverController::class, 'receive']);
 
+        Route::post('/handovers/plant-reformulate', \App\Http\Controllers\PlantReformulatorController::class);
+
         // Unavailability
         Route::get('unavailability', [UnavailabilityController::class, 'index']);
         Route::post('unavailability', [UnavailabilityController::class, 'store']);
