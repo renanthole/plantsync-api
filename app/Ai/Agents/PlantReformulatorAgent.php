@@ -36,10 +36,10 @@ class PlantReformulatorAgent implements Agent, Conversational, HasStructuredOutp
 
                 Also assess the priority of the case based on its content:
 
-                - Critical: life-threatening or emergency situation
-                - High: requires attention in the next few hours
-                - Medium: follow-up needed during the shift
-                - Low: stable, no urgency
+                - Crítica: life-threatening or emergency situation
+                - Alta: requires attention in the next few hours
+                - Média: follow-up needed during the shift
+                - Baixa: stable, no urgency
         PROMPT;
     }
 
