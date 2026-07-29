@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\ShiftStatus;
+use App\Models\Sector;
 use App\Models\ShiftAssignment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,7 +22,7 @@ class ShiftAssignmentFactory extends Factory
             'collaborator_name' => $collaborator->name,
             'date'              => fake()->dateTimeBetween('now', '+30 days')->format('Y-m-d'),
             'periods'           => fake()->randomElement(['M', 'T', 'N', 'MT', 'TN', 'MN', 'MTN']),
-            'sector'            => fake()->randomElement(['UTI', 'Emergência', 'Pediatria', 'Cirurgia']),
+            'sector_id'         => Sector::factory(),
             'status'            => ShiftStatus::Pending,
             'notes'             => fake()->optional()->sentence(),
             'value_per_hour'    => fake()->randomFloat(2, 20, 150),

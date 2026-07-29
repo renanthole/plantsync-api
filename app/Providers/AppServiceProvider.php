@@ -5,6 +5,11 @@ namespace App\Providers;
 use App\Events\NewBoardAlertCreated;
 use App\Events\ShiftAssigned;
 use App\Events\ShiftCancelled;
+use App\Events\ShiftTransferAccepted;
+use App\Events\ShiftTransferCancelled;
+use App\Events\ShiftTransferExpired;
+use App\Events\ShiftTransferRejected;
+use App\Events\ShiftTransferRequested;
 use App\Events\ShiftUpdated;
 use App\Events\UnavailabilityApproved;
 use App\Events\UnavailabilityRejected;
@@ -12,6 +17,11 @@ use App\Events\UnavailabilitySubmitted;
 use App\Listeners\SendNewBoardAlertNotification;
 use App\Listeners\SendShiftAssignedNotification;
 use App\Listeners\SendShiftCancelledNotification;
+use App\Listeners\SendShiftTransferAcceptedNotification;
+use App\Listeners\SendShiftTransferCancelledNotification;
+use App\Listeners\SendShiftTransferExpiredNotification;
+use App\Listeners\SendShiftTransferRejectedNotification;
+use App\Listeners\SendShiftTransferRequestedNotification;
 use App\Listeners\SendShiftUpdatedNotification;
 use App\Listeners\SendUnavailabilityApprovedNotification;
 use App\Listeners\SendUnavailabilityRejectedNotification;
@@ -38,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(UnavailabilityApproved::class, SendUnavailabilityApprovedNotification::class);
         Event::listen(UnavailabilityRejected::class, SendUnavailabilityRejectedNotification::class);
         Event::listen(NewBoardAlertCreated::class, SendNewBoardAlertNotification::class);
+        Event::listen(ShiftTransferRequested::class, SendShiftTransferRequestedNotification::class);
+        Event::listen(ShiftTransferAccepted::class, SendShiftTransferAcceptedNotification::class);
+        Event::listen(ShiftTransferRejected::class, SendShiftTransferRejectedNotification::class);
+        Event::listen(ShiftTransferExpired::class, SendShiftTransferExpiredNotification::class);
+        Event::listen(ShiftTransferCancelled::class, SendShiftTransferCancelledNotification::class);
 
         ResetPassword::createUrlUsing(function (object $user, string $token): string {
             return route('password.reset', ['token' => $token, 'email' => $user->email]);

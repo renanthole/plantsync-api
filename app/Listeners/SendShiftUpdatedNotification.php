@@ -23,7 +23,7 @@ class SendShiftUpdatedNotification
             type: NotificationType::ShiftUpdated,
             data: [
                 'title'   => 'Plantão Atualizado',
-                'message' => "Seu plantão em {$shift->date->toDateString()} no setor {$shift->sector} foi atualizado.",
+                'message' => "Seu plantão em {$shift->date->toDateString()} no setor {$shift->sector?->name} foi atualizado.",
             ],
         );
 
@@ -31,7 +31,7 @@ class SendShiftUpdatedNotification
             type: NotificationType::ShiftUpdated,
             data: [
                 'title'   => 'Plantão Atualizado',
-                'message' => "Plantão de {$shift->collaborator_name} em {$shift->date->toDateString()} no setor {$shift->sector} foi atualizado.",
+                'message' => "Plantão de {$shift->collaborator_name} em {$shift->date->toDateString()} no setor {$shift->sector?->name} foi atualizado.",
             ],
             excludeUserIds: [$shift->collaborator_id],
         );

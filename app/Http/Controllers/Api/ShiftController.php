@@ -29,7 +29,7 @@ class ShiftController extends Controller
     public function index(Request $request): JsonResponse
     {
         $paginator = $this->shiftRepository->paginate(
-            $request->only(['collaborator_id', 'status', 'date_from', 'date_to', 'sector']),
+            $request->only(['collaborator_id', 'status', 'date_from', 'date_to', 'sector_id']),
             (int) $request->get('per_page', 20),
         );
 

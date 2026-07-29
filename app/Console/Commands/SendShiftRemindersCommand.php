@@ -63,7 +63,7 @@ class SendShiftRemindersCommand extends Command
                         type: NotificationType::ShiftStartReminder,
                         data: [
                             'title'   => 'Plantão começa em breve',
-                            'message' => "Seu plantão no setor {$shift->sector} começa em {$minutes} minutos.",
+                            'message' => "Seu plantão no setor {$shift->sector?->name} começa em {$minutes} minutos.",
                         ],
                     );
                 });
@@ -85,7 +85,7 @@ class SendShiftRemindersCommand extends Command
                     type: NotificationType::ShiftStartAlert,
                     data: [
                         'title'   => 'Hora de iniciar o plantão!',
-                        'message' => "Seu plantão no setor {$shift->sector} começa agora. Realize o check-in.",
+                        'message' => "Seu plantão no setor {$shift->sector?->name} começa agora. Realize o check-in.",
                     ],
                 );
             });
@@ -110,7 +110,7 @@ class SendShiftRemindersCommand extends Command
                         type: NotificationType::ShiftStartOverdue,
                         data: [
                             'title'   => 'Check-in não realizado!',
-                            'message' => "Seu plantão no setor {$shift->sector} começou há {$minutes} minutos e o check-in ainda não foi registrado.",
+                            'message' => "Seu plantão no setor {$shift->sector?->name} começou há {$minutes} minutos e o check-in ainda não foi registrado.",
                         ],
                     );
                 });
@@ -136,7 +136,7 @@ class SendShiftRemindersCommand extends Command
                         type: NotificationType::ShiftEndReminder,
                         data: [
                             'title'   => 'Plantão termina em breve',
-                            'message' => "Seu plantão no setor {$shift->sector} termina em {$minutes} minutos.",
+                            'message' => "Seu plantão no setor {$shift->sector?->name} termina em {$minutes} minutos.",
                         ],
                     );
                 });
@@ -159,7 +159,7 @@ class SendShiftRemindersCommand extends Command
                     type: NotificationType::ShiftEndAlert,
                     data: [
                         'title'   => 'Hora de finalizar o plantão!',
-                        'message' => "Seu plantão no setor {$shift->sector} termina agora. Realize o check-out.",
+                        'message' => "Seu plantão no setor {$shift->sector?->name} termina agora. Realize o check-out.",
                     ],
                 );
             });
@@ -184,7 +184,7 @@ class SendShiftRemindersCommand extends Command
                         type: NotificationType::ShiftEndOverdue,
                         data: [
                             'title'   => 'Check-out não realizado!',
-                            'message' => "Seu plantão no setor {$shift->sector} terminou há {$minutes} minutos e o check-out ainda não foi registrado.",
+                            'message' => "Seu plantão no setor {$shift->sector?->name} terminou há {$minutes} minutos e o check-out ainda não foi registrado.",
                         ],
                     );
                 });
@@ -200,7 +200,7 @@ class SendShiftRemindersCommand extends Command
             ->whereNotIn('status', [ShiftStatus::Cancelled->value, ShiftStatus::Completed->value])
             ->whereTime($timeColumn, '>=', $from->toTimeString())
             ->whereTime($timeColumn, '<=', $to->toTimeString())
-            ->with(['checkRecords'])
+            ->with(['checkRecords', 'sector'])
             ->get();
     }
 

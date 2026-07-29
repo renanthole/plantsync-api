@@ -8,7 +8,10 @@ use App\Http\Controllers\Api\FinancialTaskController;
 use App\Http\Controllers\Api\HandoverController;
 use App\Http\Controllers\Api\HoursDemandController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\SectorController;
 use App\Http\Controllers\Api\ShiftController;
+use App\Http\Controllers\Api\ShiftTransferRequestController;
+use App\Http\Controllers\Api\TransferSettingController;
 use App\Http\Controllers\Api\UnavailabilityController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
@@ -53,6 +56,14 @@ Route::prefix('v1')->group(function () {
         });
         Route::patch('users/{id}/tutorial-seen', [UserController::class, 'markTutorialSeen']);
 
+        // Sectors
+        Route::middleware('admin')->group(function () {
+            Route::get('sectors', [SectorController::class, 'index']);
+            Route::post('sectors', [SectorController::class, 'store']);
+            Route::put('sectors/{id}', [SectorController::class, 'update']);
+            Route::patch('sectors/{id}/status', [SectorController::class, 'updateStatus']);
+        });
+
         // Shifts
         Route::get('shifts', [ShiftController::class, 'index']);
         Route::get('shifts/collaborator/{userId}', [ShiftController::class, 'byCollaborator']);
@@ -85,6 +96,18 @@ Route::prefix('v1')->group(function () {
         Route::patch('unavailability/{id}/submit', [UnavailabilityController::class, 'submit']);
         Route::middleware('admin')->patch('unavailability/{id}/approve', [UnavailabilityController::class, 'approve']);
         Route::middleware('admin')->patch('unavailability/{id}/reject', [UnavailabilityController::class, 'reject']);
+
+        // Shift Transfer Requests
+        Route::get('shift-transfer-requests', [ShiftTransferRequestController::class, 'index']);
+        Route::post('shift-transfer-requests', [ShiftTransferRequestController::class, 'store']);
+        Route::patch('shift-transfer-requests/{id}/accept', [ShiftTransferRequestController::class, 'accept']);
+        Route::patch('shift-transfer-requests/{id}/reject', [ShiftTransferRequestController::class, 'reject']);
+        Route::patch('shift-transfer-requests/{id}/cancel', [ShiftTransferRequestController::class, 'cancel']);
+        Route::middleware('admin')->patch('shift-transfer-requests/{id}/admin-cancel', [ShiftTransferRequestController::class, 'adminCancel']);
+
+        // Transfer Window Settings
+        Route::get('settings/transfer-window', [TransferSettingController::class, 'show']);
+        Route::middleware('admin')->put('settings/transfer-window', [TransferSettingController::class, 'update']);
 
         // Financial Tasks
         Route::middleware('admin')->group(function () {

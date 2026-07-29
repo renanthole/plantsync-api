@@ -22,4 +22,9 @@ enum NotificationType: string
     case NewBoardAlert          = 'new_board_alert';
     case Reminder               = 'reminder';
     case Alert                  = 'alert';
+    case TransferRequested      = 'transfer_requested';
+    case TransferAccepted       = 'transfer_accepted';
+    case TransferRejected       = 'transfer_rejected';
+    case TransferExpired        = 'transfer_expired';
+    case TransferCancelled      = 'transfer_cancelled';
 }

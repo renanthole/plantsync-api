@@ -21,7 +21,7 @@ class ShiftAssignment extends Model
         'date',
         'start_time',
         'end_time',
-        'sector',
+        'sector_id',
         'status',
         'notes',
         'value_per_hour',
@@ -43,6 +43,11 @@ class ShiftAssignment extends Model
         return $this->belongsTo(User::class, 'collaborator_id');
     }
 
+    public function sector(): BelongsTo
+    {
+        return $this->belongsTo(Sector::class, 'sector_id');
+    }
+
     public function checkRecords(): HasMany
     {
         return $this->hasMany(ShiftCheckRecord::class, 'shift_id');
@@ -51,6 +56,16 @@ class ShiftAssignment extends Model
     public function handovers(): HasMany
     {
         return $this->hasMany(Handover::class, 'shift_id');
+    }
+
+    public function transferRequests(): HasMany
+    {
+        return $this->hasMany(ShiftTransferRequest::class, 'shift_id');
+    }
+
+    public function getStartDatetimeAttribute(): Carbon
+    {
+        return Carbon::parse($this->date->toDateString() . ' ' . $this->start_time);
     }
 
     public function getTotalHoursAttribute(): float

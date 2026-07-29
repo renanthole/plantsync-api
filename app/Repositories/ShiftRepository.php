@@ -12,7 +12,7 @@ class ShiftRepository implements ShiftRepositoryInterface
 {
     public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = ShiftAssignment::with('collaborator');
+        $query = ShiftAssignment::with(['collaborator', 'sector']);
 
         if (isset($filters['collaborator_id'])) {
             $query->where('collaborator_id', $filters['collaborator_id']);
@@ -30,8 +30,8 @@ class ShiftRepository implements ShiftRepositoryInterface
             $query->whereDate('date', '<=', $filters['date_to']);
         }
 
-        if (isset($filters['sector'])) {
-            $query->where('sector', 'ilike', "%{$filters['sector']}%");
+        if (isset($filters['sector_id'])) {
+            $query->where('sector_id', $filters['sector_id']);
         }
 
         return $query->orderByDesc('date')->paginate($perPage);
@@ -39,12 +39,12 @@ class ShiftRepository implements ShiftRepositoryInterface
 
     public function findById(string $id): ?ShiftAssignment
     {
-        return ShiftAssignment::with(['collaborator', 'checkRecords'])->find($id);
+        return ShiftAssignment::with(['collaborator', 'checkRecords', 'sector'])->find($id);
     }
 
     public function forCollaborator(string $userId, array $filters = []): Collection
     {
-        $query = ShiftAssignment::where('collaborator_id', $userId);
+        $query = ShiftAssignment::with('sector')->where('collaborator_id', $userId);
 
         if (isset($filters['status'])) {
             $query->where('status', $filters['status']);

@@ -24,14 +24,14 @@ class DatabaseSeeder extends Seeder
             'email' => 'renanzip2@gmail.com',
             'password' => Hash::make('12345678'),
             'role' => UserRole::Admin,
-            'reset_password' => true
+            'reset_password' => false
         ]);
 
         User::create([
-            'name'  => 'Fernanda Menezes de Siqueira Santana Alves',
-            'email' => 'ferfisioterapia.alves@gmail.com',
+            'name'  => 'Renan Rodrigues de Oliveira',
+            'email' => 'renan_zip2@hotmail.com',
             'password' => Hash::make('12345678'),
-            'role' => UserRole::Admin,
+            'role' => UserRole::Collaborator,
             'reset_password' => true
         ]);
     }

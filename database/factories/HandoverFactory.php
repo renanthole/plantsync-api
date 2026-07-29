@@ -20,7 +20,7 @@ class HandoverFactory extends Factory
             'shift_id'             => $shift->id,
             'from_collaborator_id' => $shift->collaborator_id,
             'to_collaborator_id'   => null,
-            'sector'               => $shift->sector,
+            'sector'               => $shift->sector->name,
             'received_at'          => null,
             'ai_summary'           => null,
         ];

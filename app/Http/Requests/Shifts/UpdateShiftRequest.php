@@ -20,7 +20,7 @@ class UpdateShiftRequest extends FormRequest
             'date'            => ['sometimes', 'date'],
             'start_time'      => ['sometimes', 'date_format:H:i'],
             'end_time'        => ['sometimes', 'date_format:H:i'],
-            'sector'          => ['sometimes', 'string', 'max:100'],
+            'sector_id'       => ['sometimes', 'uuid', 'exists:sectors,id'],
             'status'          => ['sometimes', new Enum(ShiftStatus::class)],
             'notes'           => ['nullable', 'string'],
             'value_per_hour'  => ['sometimes', 'numeric', 'min:0'],

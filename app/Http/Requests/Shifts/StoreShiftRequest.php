@@ -18,7 +18,7 @@ class StoreShiftRequest extends FormRequest
             'date'            => ['required', 'date'],
             'start_time'      => ['required', 'date_format:H:i'],
             'end_time'        => ['required', 'date_format:H:i'],
-            'sector'          => ['required', 'string', 'max:100'],
+            'sector_id'       => ['required', 'uuid', 'exists:sectors,id'],
             'notes'           => ['nullable', 'string'],
             'value_per_hour'  => ['nullable', 'numeric', 'min:0'],
             'is_extra'        => ['boolean'],

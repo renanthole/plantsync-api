@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\ExpireShiftTransferRequestsCommand;
 use App\Console\Commands\GenerateFinancialOccurrencesCommand;
 use App\Console\Commands\NotifyFinancialAlertsCommand;
 use App\Console\Commands\NotifyUpcomingShiftsCommand;
@@ -18,3 +19,4 @@ Schedule::command(NotifyUpcomingShiftsCommand::class)->hourly();
 Schedule::command(RemindUnavailabilitySubmissionCommand::class)->dailyAt('08:00');
 Schedule::command(SendShiftRemindersCommand::class)->everyMinute()->withoutOverlapping()->runInBackground();
 Schedule::command(NotifyFinancialAlertsCommand::class)->dailyAt('08:00');
+Schedule::command(ExpireShiftTransferRequestsCommand::class)->everyMinute()->withoutOverlapping()->runInBackground();
