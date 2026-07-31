@@ -24,15 +24,25 @@ class DatabaseSeeder extends Seeder
             'email' => 'renanzip2@gmail.com',
             'password' => Hash::make('12345678'),
             'role' => UserRole::Admin,
-            'reset_password' => false
+            'reset_password' => true
         ]);
 
         User::create([
-            'name'  => 'Renan Rodrigues de Oliveira',
-            'email' => 'renan_zip2@hotmail.com',
+            'name'  => 'Fernanda Menezes de Siqueira Santana Alves',
+            'email' => 'ferfisioterapia.alves@gmail.com',
             'password' => Hash::make('12345678'),
-            'role' => UserRole::Collaborator,
+            'role' => UserRole::Admin,
             'reset_password' => true
         ]);
+
+        User::create([
+            'name'  => 'Emília Rodrigues de Faria e Ferreira',
+            'email' => 'mifisio77@gmail.com',
+            'password' => Hash::make('12345678'),
+            'role' => UserRole::Admin,
+            'reset_password' => true
+        ]);
+
+        $this->call(PhysiotherapyStaffSeeder::class);
     }
 }
