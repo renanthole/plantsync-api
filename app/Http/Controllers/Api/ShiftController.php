@@ -8,6 +8,7 @@ use App\Contracts\Repositories\ShiftRepositoryInterface;
 use App\Contracts\Services\ShiftServiceInterface;
 use App\Enums\ShiftStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Shifts\PreviewShiftValueRequest;
 use App\Http\Requests\Shifts\StoreShiftRequest;
 use App\Http\Requests\Shifts\UpdateShiftRequest;
 use App\Http\Resources\ShiftResource;
@@ -62,11 +63,19 @@ class ShiftController extends Controller
             return $this->error('Shift not found', 404);
         }
 
-        $shift = $this->shiftRepository->update($shift, $request->validated());
+        $shift = $this->shiftService->update($shift, $request->validated());
 
         \App\Events\ShiftUpdated::dispatch($shift);
 
         return $this->success(new ShiftResource($shift), 'Shift updated successfully');
+    }
+
+    /**
+     * Simula o rateio do valor entre as faixas antes de criar o plantão.
+     */
+    public function previewValue(PreviewShiftValueRequest $request): JsonResponse
+    {
+        return $this->success($this->shiftService->previewValue($request->validated())->toArray());
     }
 
     public function destroy(string $id): JsonResponse

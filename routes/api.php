@@ -56,6 +56,12 @@ Route::prefix('v1')->group(function () {
         });
         Route::patch('users/{id}/tutorial-seen', [UserController::class, 'markTutorialSeen']);
 
+        // Valores de plantão por faixa
+        Route::middleware('admin')->group(function () {
+            Route::get('users/{id}/rates', [UserController::class, 'rates']);
+            Route::put('users/{id}/rates', [UserController::class, 'updateRates']);
+        });
+
         // Sectors
         Route::middleware('admin')->group(function () {
             Route::get('sectors', [SectorController::class, 'index']);
@@ -69,6 +75,7 @@ Route::prefix('v1')->group(function () {
         Route::get('shifts/collaborator/{userId}', [ShiftController::class, 'byCollaborator']);
         Route::get('shifts/{id}', [ShiftController::class, 'show']);
         Route::middleware('admin')->group(function () {
+            Route::post('shifts/preview-value', [ShiftController::class, 'previewValue']);
             Route::post('shifts', [ShiftController::class, 'store']);
             Route::put('shifts/{id}', [ShiftController::class, 'update']);
             Route::delete('shifts/{id}', [ShiftController::class, 'destroy']);

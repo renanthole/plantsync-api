@@ -12,6 +12,8 @@ use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
+    use RateRules;
+
     public function authorize(): bool
     {
         return true;
@@ -19,7 +21,7 @@ class StoreUserRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        return $this->rateRules(required: true) + [
             'name'                => ['required', 'string', 'max:255'],
             'email'               => ['required', 'email', 'max:255', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'password'            => ['required', Password::min(8)->mixedCase()->numbers()],
@@ -28,9 +30,13 @@ class StoreUserRequest extends FormRequest
             'role'                => ['required', new Enum(UserRole::class)],
             'contract_type'       => ['required', new Enum(ContractType::class)],
             'specialty'           => ['required', new Enum(Specialty::class)],
-            'hourly_rate'         => ['required', 'numeric', 'min:0'],
             'registration_number' => ['nullable', 'string', 'max:50'],
             'is_active'           => ['boolean'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return $this->rateMessages();
     }
 }

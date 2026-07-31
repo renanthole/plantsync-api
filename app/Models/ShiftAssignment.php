@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ShiftStatus;
+use App\Services\ShiftRateCalculator;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,6 +26,8 @@ class ShiftAssignment extends Model
         'status',
         'notes',
         'value_per_hour',
+        'total_value',
+        'rate_breakdown',
         'is_extra',
     ];
 
@@ -34,6 +37,8 @@ class ShiftAssignment extends Model
             'date'           => 'date',
             'is_extra'       => 'boolean',
             'value_per_hour' => 'decimal:2',
+            'total_value'    => 'decimal:2',
+            'rate_breakdown' => 'array',
             'status'         => ShiftStatus::class,
         ];
     }
@@ -65,22 +70,26 @@ class ShiftAssignment extends Model
 
     public function getStartDatetimeAttribute(): Carbon
     {
-        return Carbon::parse($this->date->toDateString() . ' ' . $this->start_time);
+        return ShiftRateCalculator::resolveInterval($this->date->toDateString(), $this->start_time, $this->end_time)[0];
+    }
+
+    public function getEndDatetimeAttribute(): Carbon
+    {
+        return ShiftRateCalculator::resolveInterval($this->date->toDateString(), $this->start_time, $this->end_time)[1];
     }
 
     public function getTotalHoursAttribute(): float
     {
-        $start = Carbon::parse($this->date->toDateString() . ' ' . $this->start_time);
-        $end   = Carbon::parse($this->date->toDateString() . ' ' . $this->end_time);
-        if ($end->lt($start)) {
-            $end->addDay();
-        }
-
-        return $start->diffInMinutes($end) / 60.0;
+        return $this->start_datetime->diffInMinutes($this->end_datetime) / 60.0;
     }
 
-    public function getTotalValueAttribute(): float
+    /**
+     * Valor médio da hora do plantão, já considerando o rateio entre as faixas.
+     */
+    public function getAverageValuePerHourAttribute(): float
     {
-        return $this->total_hours * (float) $this->value_per_hour;
+        $hours = $this->total_hours;
+
+        return $hours > 0 ? round(((float) $this->total_value) / $hours, 2) : 0.0;
     }
 }

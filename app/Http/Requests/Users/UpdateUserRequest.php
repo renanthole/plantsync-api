@@ -12,6 +12,8 @@ use Illuminate\Validation\Rules\Password;
 
 class UpdateUserRequest extends FormRequest
 {
+    use RateRules;
+
     public function authorize(): bool
     {
         return true;
@@ -21,7 +23,7 @@ class UpdateUserRequest extends FormRequest
     {
         $userId = $this->route('id');
 
-        return [
+        return $this->rateRules(required: false) + [
             'name'                => ['sometimes', 'string', 'max:255'],
             'email'               => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)->whereNull('deleted_at')],
             'password'            => ['sometimes', Password::min(8)->mixedCase()->numbers()],
@@ -30,9 +32,13 @@ class UpdateUserRequest extends FormRequest
             'role'                => ['sometimes', new Enum(UserRole::class)],
             'contract_type'       => ['sometimes', new Enum(ContractType::class)],
             'specialty'           => ['sometimes', new Enum(Specialty::class)],
-            'hourly_rate'         => ['sometimes', 'numeric', 'min:0'],
             'registration_number' => ['nullable', 'string', 'max:50'],
             'is_active'           => ['boolean'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return $this->rateMessages();
     }
 }

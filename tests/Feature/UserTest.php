@@ -58,9 +58,35 @@ class UserTest extends TestCase
                 'role'          => UserRole::Collaborator->value,
                 'contract_type' => \App\Enums\ContractType::CLT->value,
                 'specialty'     => \App\Enums\Specialty::Nurse->value,
+                'rates'         => [
+                    'weekday_day'   => 60,
+                    'weekday_night' => 80,
+                    'weekend'       => 90,
+                ],
             ])
             ->assertCreated()
-            ->assertJsonPath('data.email', 'jane@example.com');
+            ->assertJsonPath('data.email', 'jane@example.com')
+            ->assertJsonPath('data.rates.weekday_day', 60)
+            ->assertJsonPath('data.rates.weekday_night', 80)
+            ->assertJsonPath('data.rates.weekend', 90);
+    }
+
+    public function test_creating_user_requires_all_rate_bands(): void
+    {
+        [, $token] = $this->adminToken();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/users', [
+                'name'          => 'John Doe',
+                'email'         => 'john@example.com',
+                'password'      => 'Password1',
+                'role'          => UserRole::Collaborator->value,
+                'contract_type' => \App\Enums\ContractType::CLT->value,
+                'specialty'     => \App\Enums\Specialty::Nurse->value,
+                'rates'         => ['weekday_day' => 60],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['rates.weekday_night', 'rates.weekend']);
     }
 
     public function test_any_authenticated_user_can_view_own_profile(): void

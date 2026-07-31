@@ -25,7 +25,10 @@ class ShiftResource extends JsonResource
             'sector'           => $this->whenLoaded('sector', fn () => $this->sector?->name, $this->sector?->name),
             'status'           => $this->status?->value,
             'notes'            => $this->notes,
+            // Preenchido apenas quando o admin sobrescreve as faixas neste plantão.
             'value_per_hour'   => $this->value_per_hour,
+            'average_value_per_hour' => $this->average_value_per_hour,
+            'rate_breakdown'   => $this->rate_breakdown ?? [],
             'is_extra'         => $this->is_extra,
             'check_records'    => CheckRecordResource::collection($this->whenLoaded('checkRecords')),
             'created_at'       => $this->created_at?->toIso8601String(),

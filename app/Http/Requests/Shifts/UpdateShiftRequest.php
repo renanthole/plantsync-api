@@ -23,7 +23,8 @@ class UpdateShiftRequest extends FormRequest
             'sector_id'       => ['sometimes', 'uuid', 'exists:sectors,id'],
             'status'          => ['sometimes', new Enum(ShiftStatus::class)],
             'notes'           => ['nullable', 'string'],
-            'value_per_hour'  => ['sometimes', 'numeric', 'min:0'],
+            // null remove o valor manual e devolve o plantão ao rateio por faixas.
+            'value_per_hour'  => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'is_extra'        => ['boolean'],
         ];
     }

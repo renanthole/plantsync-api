@@ -8,14 +8,17 @@ use App\Http\Requests\Users\CompleteProfileRequest;
 use App\Http\Requests\Users\EnrollFaceRequest;
 use App\Http\Requests\Users\MarkTutorialSeenRequest;
 use App\Http\Requests\Users\StoreUserRequest;
+use App\Http\Requests\Users\UpdateProfessionalRatesRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Requests\Users\VerifyFaceRequest;
 use App\Http\Resources\UserResource;
 use App\Services\FaceRecognitionService;
 use App\Services\FaceVerificationService;
+use App\Services\ProfessionalRateService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class UserController extends Controller
 {
@@ -25,6 +28,7 @@ class UserController extends Controller
         private readonly UserRepositoryInterface $userRepository,
         private readonly FaceVerificationService $faceVerificationService,
         private readonly FaceRecognitionService $faceRecognitionService,
+        private readonly ProfessionalRateService $rateService,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -42,7 +46,11 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request): JsonResponse
     {
-        $user = $this->userRepository->create($request->validated());
+        $data  = $request->validated();
+        $rates = Arr::pull($data, 'rates', []);
+
+        $user = $this->userRepository->create($data);
+        $user = $this->rateService->sync($user, $rates);
 
         return $this->created(new UserResource($user), 'User created successfully');
     }
@@ -66,9 +74,46 @@ class UserController extends Controller
             return $this->error('User not found', 404);
         }
 
-        $user = $this->userRepository->update($user, $request->validated());
+        $data  = $request->validated();
+        $rates = Arr::pull($data, 'rates', []);
+
+        $user = $this->userRepository->update($user, $data);
+
+        if ($rates !== []) {
+            $user = $this->rateService->sync($user, $rates);
+        }
 
         return $this->success(new UserResource($user), 'User updated successfully');
+    }
+
+    /**
+     * Valores de plantão vigentes + histórico de vigências do profissional.
+     */
+    public function rates(string $id): JsonResponse
+    {
+        $user = $this->userRepository->findById($id);
+
+        if (! $user) {
+            return $this->error('User not found', 404);
+        }
+
+        return $this->success([
+            'current' => $this->rateService->ratesFor($user),
+            'history' => $this->rateService->history($user),
+        ]);
+    }
+
+    public function updateRates(UpdateProfessionalRatesRequest $request, string $id): JsonResponse
+    {
+        $user = $this->userRepository->findById($id);
+
+        if (! $user) {
+            return $this->error('User not found', 404);
+        }
+
+        $user = $this->rateService->sync($user, $request->validated()['rates']);
+
+        return $this->success(new UserResource($user), 'Rates updated successfully');
     }
 
     public function destroy(string $id): JsonResponse

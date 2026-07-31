@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 #[ObservedBy([UserObserver::class])]
 class User extends Authenticatable
 {
-    use HasApiTokens, HasUuids, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasUuids, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -30,7 +30,6 @@ class User extends Authenticatable
         'role',
         'contract_type',
         'specialty',
-        'hourly_rate',
         'registration_number',
         'is_active',
         'reset_password',
@@ -54,7 +53,6 @@ class User extends Authenticatable
             'is_active'      => 'boolean',
             'reset_password'  => 'boolean',
             'tutorial_seen'  => 'boolean',
-            'hourly_rate'    => 'decimal:2',
             'face_embedding' => 'array',
             'role'          => UserRole::class,
             'contract_type' => ContractType::class,
@@ -85,6 +83,11 @@ class User extends Authenticatable
     public function shifts(): HasMany
     {
         return $this->hasMany(ShiftAssignment::class, 'collaborator_id');
+    }
+
+    public function rates(): HasMany
+    {
+        return $this->hasMany(ProfessionalRate::class, 'user_id');
     }
 
     public function checkRecords(): HasMany

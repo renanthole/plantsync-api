@@ -10,7 +10,7 @@ class UserRepository implements UserRepositoryInterface
 {
     public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = User::query();
+        $query = User::query()->with('rates');
 
         if (isset($filters['role'])) {
             $query->where('role', $filters['role']);
@@ -37,7 +37,7 @@ class UserRepository implements UserRepositoryInterface
 
     public function findById(string $id): ?User
     {
-        return User::find($id);
+        return User::with('rates')->find($id);
     }
 
     public function findByEmail(string $email): ?User
@@ -54,7 +54,7 @@ class UserRepository implements UserRepositoryInterface
     {
         $user->update($data);
 
-        return $user->fresh();
+        return $user->fresh(['rates']);
     }
 
     public function delete(User $user): bool

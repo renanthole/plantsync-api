@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\ProfessionalRateService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +19,8 @@ class UserResource extends JsonResource
             'role'                => $this->role?->value,
             'contract_type'       => $this->contract_type?->value,
             'specialty'           => $this->specialty?->value,
-            'hourly_rate'         => $this->hourly_rate,
+            // Valores vigentes hoje, por faixa: weekday_day, weekday_night, weekend.
+            'rates'               => app(ProfessionalRateService::class)->ratesFor($this->resource),
             'registration_number' => $this->registration_number,
             'is_active'           => $this->is_active,
             'reset_password'      => $this->reset_password,

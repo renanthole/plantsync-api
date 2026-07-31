@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\FaceNotEnrolledException;
+use App\Exceptions\MissingRateException;
 use App\Exceptions\MultipleFacesException;
 use App\Exceptions\NoFaceDetectedException;
 use App\Http\Middleware\EnsureAdmin;
@@ -50,6 +51,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (MultipleFacesException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json(['message' => $e->getMessage()], 422);
+            }
+        });
+
+        $exceptions->render(function (MissingRateException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'errors'  => ['rates' => array_map(fn ($band) => $band->value, $e->bands)],
+                ], 422);
             }
         });
 
