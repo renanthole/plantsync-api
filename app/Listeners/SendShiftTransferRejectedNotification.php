@@ -22,7 +22,7 @@ class SendShiftTransferRejectedNotification
             type: NotificationType::TransferRejected,
             data: [
                 'title'   => 'Transferência recusada',
-                'message' => "{$transferRequest->toCollaborator->name} recusou a transferência do plantão de {$shift->date->toDateString()}. Tente outro colaborador.",
+                'message' => "{$transferRequest->toCollaborator->name} recusou a transferência do plantão de {$shift->date->toDateString()}. Tente outro usuário.",
             ],
         );
 
