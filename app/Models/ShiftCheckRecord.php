@@ -24,17 +24,18 @@ class ShiftCheckRecord extends Model
         'latitude',
         'longitude',
         'notes',
+        'registered_by',
     ];
 
     protected function casts(): array
     {
         return [
-            'checked_at'       => 'datetime',
+            'checked_at' => 'datetime',
             'confidence_score' => 'decimal:3',
-            'latitude'         => 'decimal:7',
-            'longitude'        => 'decimal:7',
-            'type'             => CheckType::class,
-            'face_status'      => FaceVerificationStatus::class,
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'type' => CheckType::class,
+            'face_status' => FaceVerificationStatus::class,
         ];
     }
 
@@ -46,5 +47,10 @@ class ShiftCheckRecord extends Model
     public function collaborator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'collaborator_id');
+    }
+
+    public function registeredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registered_by');
     }
 }

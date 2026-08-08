@@ -12,7 +12,7 @@ class ShiftRepository implements ShiftRepositoryInterface
 {
     public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = ShiftAssignment::with(['collaborator', 'sector']);
+        $query = ShiftAssignment::with(['collaborator', 'sector', 'createdBy']);
 
         if (isset($filters['collaborator_id'])) {
             $query->where('collaborator_id', $filters['collaborator_id']);
@@ -39,7 +39,7 @@ class ShiftRepository implements ShiftRepositoryInterface
 
     public function findById(string $id): ?ShiftAssignment
     {
-        return ShiftAssignment::with(['collaborator', 'checkRecords', 'sector'])->find($id);
+        return ShiftAssignment::with(['collaborator', 'checkRecords', 'sector', 'createdBy'])->find($id);
     }
 
     public function forCollaborator(string $userId, array $filters = []): Collection

@@ -85,7 +85,10 @@ Route::prefix('v1')->group(function () {
         // Check Records
         Route::post('check-records', [CheckRecordController::class, 'store']);
         Route::get('check-records/shift/{shiftId}', [CheckRecordController::class, 'byShift']);
-        Route::middleware('admin')->get('check-records', [CheckRecordController::class, 'index']);
+        Route::middleware('admin')->group(function () {
+            Route::get('check-records', [CheckRecordController::class, 'index']);
+            Route::post('shifts/{id}/manual-attendance', [CheckRecordController::class, 'manualAttendance']);
+        });
 
         // Handovers
         Route::get('handovers', [HandoverController::class, 'index']);

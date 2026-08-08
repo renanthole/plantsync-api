@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\CheckRecords\ProcessCheckInAction;
 use App\Actions\CheckRecords\ProcessCheckOutAction;
+use App\Actions\CheckRecords\ProcessManualAttendanceAction;
 use App\Contracts\Repositories\CheckRecordRepositoryInterface;
+use App\Contracts\Repositories\ShiftRepositoryInterface;
 use App\Enums\CheckType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckRecords\StoreCheckRecordRequest;
+use App\Http\Requests\CheckRecords\StoreManualAttendanceRequest;
 use App\Http\Resources\CheckRecordResource;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -19,8 +22,10 @@ class CheckRecordController extends Controller
 
     public function __construct(
         private readonly CheckRecordRepositoryInterface $checkRecordRepository,
+        private readonly ShiftRepositoryInterface $shiftRepository,
         private readonly ProcessCheckInAction $processCheckInAction,
         private readonly ProcessCheckOutAction $processCheckOutAction,
+        private readonly ProcessManualAttendanceAction $processManualAttendanceAction,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -49,7 +54,7 @@ class CheckRecordController extends Controller
         $type = CheckType::from($data['type']);
 
         $record = match ($type) {
-            CheckType::CheckIn  => $this->processCheckInAction->execute($data),
+            CheckType::CheckIn => $this->processCheckInAction->execute($data),
             CheckType::CheckOut => $this->processCheckOutAction->execute($data),
         };
 
@@ -61,5 +66,29 @@ class CheckRecordController extends Controller
         $records = $this->checkRecordRepository->forShift($shiftId);
 
         return $this->success(CheckRecordResource::collection($records));
+    }
+
+    /**
+     * Registra presença manualmente (sem biometria) num plantão retroativo,
+     * criando check-in e check-out de uma vez com uma justificativa obrigatória.
+     */
+    public function manualAttendance(string $id, StoreManualAttendanceRequest $request): JsonResponse
+    {
+        $shift = $this->shiftRepository->findById($id);
+
+        if (! $shift) {
+            return $this->error('Shift not found', 404);
+        }
+
+        [$checkIn, $checkOut] = $this->processManualAttendanceAction->execute(
+            $shift,
+            $request->validated(),
+            $request->user()->id,
+        );
+
+        return $this->created([
+            'check_in' => new CheckRecordResource($checkIn),
+            'check_out' => new CheckRecordResource($checkOut),
+        ], 'Manual attendance registered successfully');
     }
 }

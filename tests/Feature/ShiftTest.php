@@ -206,4 +206,26 @@ class ShiftTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', ShiftStatus::Confirmed->value);
     }
+
+    public function test_admin_can_assign_retroactive_shift_and_it_records_who_created_it(): void
+    {
+        $admin        = User::factory()->admin()->create();
+        $headers      = ['Authorization' => 'Bearer ' . $admin->createToken('test')->plainTextToken];
+        $collaborator = User::factory()->withRates(60, 80, 90)->create();
+        $sector       = Sector::factory()->create();
+
+        // Data no passado — lançamento retroativo de escala.
+        $this->withHeaders($headers)
+            ->postJson('/api/v1/shifts', [
+                'collaborator_id' => $collaborator->id,
+                'date'            => '2026-07-01',
+                'start_time'      => '06:00',
+                'end_time'        => '18:00',
+                'sector_id'       => $sector->id,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.date', '2026-07-01')
+            ->assertJsonPath('data.created_by', $admin->id)
+            ->assertJsonPath('data.created_by_name', $admin->name);
+    }
 }

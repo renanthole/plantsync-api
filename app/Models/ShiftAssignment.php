@@ -29,23 +29,29 @@ class ShiftAssignment extends Model
         'total_value',
         'rate_breakdown',
         'is_extra',
+        'created_by',
     ];
 
     protected function casts(): array
     {
         return [
-            'date'           => 'date',
-            'is_extra'       => 'boolean',
+            'date' => 'date',
+            'is_extra' => 'boolean',
             'value_per_hour' => 'decimal:2',
-            'total_value'    => 'decimal:2',
+            'total_value' => 'decimal:2',
             'rate_breakdown' => 'array',
-            'status'         => ShiftStatus::class,
+            'status' => ShiftStatus::class,
         ];
     }
 
     public function collaborator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'collaborator_id');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function sector(): BelongsTo

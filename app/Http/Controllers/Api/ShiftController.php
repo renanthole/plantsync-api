@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Shifts\AssignShiftAction;
-use App\Actions\Shifts\CancelShiftAction;
 use App\Contracts\Repositories\ShiftRepositoryInterface;
 use App\Contracts\Services\ShiftServiceInterface;
 use App\Enums\ShiftStatus;
+use App\Events\ShiftUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Shifts\PreviewShiftValueRequest;
 use App\Http\Requests\Shifts\StoreShiftRequest;
@@ -39,7 +39,10 @@ class ShiftController extends Controller
 
     public function store(StoreShiftRequest $request): JsonResponse
     {
-        $shift = $this->assignShiftAction->execute($request->validated());
+        $shift = $this->assignShiftAction->execute([
+            ...$request->validated(),
+            'created_by' => $request->user()->id,
+        ]);
 
         return $this->created(new ShiftResource($shift), 'Shift assigned successfully');
     }
@@ -65,7 +68,7 @@ class ShiftController extends Controller
 
         $shift = $this->shiftService->update($shift, $request->validated());
 
-        \App\Events\ShiftUpdated::dispatch($shift);
+        ShiftUpdated::dispatch($shift);
 
         return $this->success(new ShiftResource($shift), 'Shift updated successfully');
     }
@@ -82,7 +85,7 @@ class ShiftController extends Controller
     {
         $shift = $this->shiftRepository->findById($id);
 
-        if (!$shift) {
+        if (! $shift) {
             return $this->error('Shift not found', 404);
         }
 

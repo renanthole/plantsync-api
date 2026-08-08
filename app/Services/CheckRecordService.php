@@ -4,14 +4,12 @@ namespace App\Services;
 
 use App\Contracts\Repositories\CheckRecordRepositoryInterface;
 use App\Contracts\Repositories\ShiftRepositoryInterface;
-use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Contracts\Services\CheckRecordServiceInterface;
 use App\DTOs\FaceVerificationResult;
 use App\Enums\CheckType;
 use App\Enums\FaceVerificationStatus;
 use App\Enums\ShiftStatus;
 use App\Models\ShiftCheckRecord;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 
 class CheckRecordService implements CheckRecordServiceInterface
@@ -45,16 +43,17 @@ class CheckRecordService implements CheckRecordServiceInterface
         }
 
         return $this->checkRecordRepository->create([
-            'shift_id'         => $data['shift_id'],
-            'collaborator_id'  => $data['collaborator_id'],
-            'type'             => CheckType::CheckIn->value,
-            'checked_at'       => $data['checked_at'] ?? now(),
-            'face_status'      => $faceResult?->status->value ?? FaceVerificationStatus::Skipped->value,
-            'face_image_path'  => $data['face_image_path'] ?? null,
+            'shift_id' => $data['shift_id'],
+            'collaborator_id' => $data['collaborator_id'],
+            'type' => CheckType::CheckIn->value,
+            'checked_at' => $data['checked_at'] ?? now(),
+            'face_status' => $faceResult?->status->value ?? FaceVerificationStatus::Skipped->value,
+            'face_image_path' => $data['face_image_path'] ?? null,
             'confidence_score' => $faceResult?->confidenceScore ?? null,
-            'latitude'         => $data['latitude'] ?? null,
-            'longitude'        => $data['longitude'] ?? null,
-            'notes'            => $data['notes'] ?? null,
+            'latitude' => $data['latitude'] ?? null,
+            'longitude' => $data['longitude'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'registered_by' => $data['registered_by'] ?? null,
         ]);
     }
 
@@ -82,16 +81,17 @@ class CheckRecordService implements CheckRecordServiceInterface
         }
 
         $record = $this->checkRecordRepository->create([
-            'shift_id'         => $data['shift_id'],
-            'collaborator_id'  => $data['collaborator_id'],
-            'type'             => CheckType::CheckOut->value,
-            'checked_at'       => $data['checked_at'] ?? now(),
-            'face_status'      => $faceResult?->status->value ?? FaceVerificationStatus::Skipped->value,
-            'face_image_path'  => $data['face_image_path'] ?? null,
+            'shift_id' => $data['shift_id'],
+            'collaborator_id' => $data['collaborator_id'],
+            'type' => CheckType::CheckOut->value,
+            'checked_at' => $data['checked_at'] ?? now(),
+            'face_status' => $faceResult?->status->value ?? FaceVerificationStatus::Skipped->value,
+            'face_image_path' => $data['face_image_path'] ?? null,
             'confidence_score' => $faceResult?->confidenceScore ?? null,
-            'latitude'         => $data['latitude'] ?? null,
-            'longitude'        => $data['longitude'] ?? null,
-            'notes'            => $data['notes'] ?? null,
+            'latitude' => $data['latitude'] ?? null,
+            'longitude' => $data['longitude'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'registered_by' => $data['registered_by'] ?? null,
         ]);
 
         $this->shiftRepository->update($shift, ['status' => ShiftStatus::Completed->value]);
