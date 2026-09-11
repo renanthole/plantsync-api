@@ -8,14 +8,17 @@ use App\Contracts\Repositories\FinancialTaskRepositoryInterface;
 use App\Contracts\Repositories\HandoverRepositoryInterface;
 use App\Contracts\Repositories\NotificationRepositoryInterface;
 use App\Contracts\Repositories\SectorRepositoryInterface;
+use App\Contracts\Repositories\ShiftReportRepositoryInterface;
 use App\Contracts\Repositories\ShiftRepositoryInterface;
 use App\Contracts\Repositories\ShiftTransferRequestRepositoryInterface;
 use App\Contracts\Repositories\TransferSettingRepositoryInterface;
 use App\Contracts\Repositories\UnavailabilityRepositoryInterface;
 use App\Contracts\Repositories\UserRepositoryInterface;
+use App\Contracts\Services\AttendanceServiceInterface;
 use App\Contracts\Services\CheckRecordServiceInterface;
 use App\Contracts\Services\FaceEmbeddingExtractorInterface;
 use App\Contracts\Services\NotificationServiceInterface;
+use App\Contracts\Services\ReportServiceInterface;
 use App\Contracts\Services\ShiftServiceInterface;
 use App\Contracts\Services\ShiftTransferRequestServiceInterface;
 use App\Contracts\Services\UnavailabilityServiceInterface;
@@ -25,13 +28,16 @@ use App\Repositories\FinancialTaskRepository;
 use App\Repositories\HandoverRepository;
 use App\Repositories\NotificationRepository;
 use App\Repositories\SectorRepository;
+use App\Repositories\ShiftReportRepository;
 use App\Repositories\ShiftRepository;
 use App\Repositories\ShiftTransferRequestRepository;
 use App\Repositories\TransferSettingRepository;
 use App\Repositories\UnavailabilityRepository;
 use App\Repositories\UserRepository;
+use App\Services\AttendanceService;
 use App\Services\CheckRecordService;
 use App\Services\NotificationService;
+use App\Services\ReportService;
 use App\Services\StubFaceEmbeddingExtractor;
 use App\Services\ShiftService;
 use App\Services\ShiftTransferRequestService;
@@ -56,6 +62,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(ShiftTransferRequestRepositoryInterface::class, ShiftTransferRequestRepository::class);
         $this->app->bind(TransferSettingRepositoryInterface::class, TransferSettingRepository::class);
         $this->app->bind(SectorRepositoryInterface::class, SectorRepository::class);
+        $this->app->bind(ShiftReportRepositoryInterface::class, ShiftReportRepository::class);
 
         // Services
         $this->app->bind(FaceEmbeddingExtractorInterface::class, StubFaceEmbeddingExtractor::class);
@@ -64,6 +71,8 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(UnavailabilityServiceInterface::class, UnavailabilityService::class);
         $this->app->bind(NotificationServiceInterface::class, NotificationService::class);
         $this->app->bind(ShiftTransferRequestServiceInterface::class, ShiftTransferRequestService::class);
+        $this->app->bind(AttendanceServiceInterface::class, AttendanceService::class);
+        $this->app->bind(ReportServiceInterface::class, ReportService::class);
 
         // AWS clients
         $this->app->singleton(S3Client::class, fn () => new S3Client([

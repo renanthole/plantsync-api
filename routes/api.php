@@ -8,6 +8,10 @@ use App\Http\Controllers\Api\FinancialTaskController;
 use App\Http\Controllers\Api\HandoverController;
 use App\Http\Controllers\Api\HoursDemandController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\Panel\AttendanceController as PanelAttendanceController;
+use App\Http\Controllers\Api\Panel\DashboardController as PanelDashboardController;
+use App\Http\Controllers\Api\Panel\ReportController as PanelReportController;
+use App\Http\Controllers\Api\Panel\ShiftTransferRequestController as PanelShiftTransferRequestController;
 use App\Http\Controllers\Api\SectorController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\ShiftTransferRequestController;
@@ -150,6 +154,15 @@ Route::prefix('v1')->group(function () {
             Route::post('alerts', [AlertController::class, 'store']);
             Route::put('alerts/{id}', [AlertController::class, 'update']);
             Route::delete('alerts/{id}', [AlertController::class, 'destroy']);
+        });
+
+        // Painel gerencial web (apenas admin)
+        Route::middleware('admin')->prefix('panel')->group(function () {
+            Route::get('dashboard', [PanelDashboardController::class, 'index']);
+            Route::get('attendance', [PanelAttendanceController::class, 'index']);
+            Route::get('reports/overview', [PanelReportController::class, 'overview']);
+            Route::get('reports/professionals/{id}', [PanelReportController::class, 'professional']);
+            Route::get('shift-transfer-requests', [PanelShiftTransferRequestController::class, 'index']);
         });
 
         // Face Recognition (Rekognition) — cadastro de face (apenas admin)
