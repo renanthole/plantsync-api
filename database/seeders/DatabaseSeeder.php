@@ -17,8 +17,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
         User::create([
             'name'  => 'Renan Rodrigues de Oliveira',
             'email' => 'renanzip2@gmail.com',
@@ -26,5 +24,7 @@ class DatabaseSeeder extends Seeder
             'role' => UserRole::Admin,
             'reset_password' => true
         ]);
+
+        User::factory(50)->create();
     }
 }
