@@ -16,6 +16,7 @@ class ShiftTransferRequest extends Model
         'shift_id',
         'from_collaborator_id',
         'to_collaborator_id',
+        'external_professional_name',
         'reason',
         'status',
         'decision_note',
@@ -49,6 +50,22 @@ class ShiftTransferRequest extends Model
     public function decidedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /**
+     * Troca para "Outros": profissional de fora da equipe, sem usuário no app.
+     */
+    public function isExternal(): bool
+    {
+        return $this->to_collaborator_id === null && $this->external_professional_name !== null;
+    }
+
+    /**
+     * Nome de quem recebe o plantão — colega da equipe ou profissional externo.
+     */
+    public function recipientName(): ?string
+    {
+        return $this->toCollaborator?->name ?? $this->external_professional_name;
     }
 
     public function isPending(): bool

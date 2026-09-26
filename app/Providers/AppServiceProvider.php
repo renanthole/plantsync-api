@@ -10,6 +10,7 @@ use App\Events\ShiftTransferCancelled;
 use App\Events\ShiftTransferExpired;
 use App\Events\ShiftTransferRejected;
 use App\Events\ShiftTransferRequested;
+use App\Events\ShiftTransferredToExternal;
 use App\Events\ShiftUpdated;
 use App\Events\UnavailabilityApproved;
 use App\Events\UnavailabilityRejected;
@@ -22,6 +23,7 @@ use App\Listeners\SendShiftTransferCancelledNotification;
 use App\Listeners\SendShiftTransferExpiredNotification;
 use App\Listeners\SendShiftTransferRejectedNotification;
 use App\Listeners\SendShiftTransferRequestedNotification;
+use App\Listeners\SendShiftTransferredToExternalNotification;
 use App\Listeners\SendShiftUpdatedNotification;
 use App\Listeners\SendUnavailabilityApprovedNotification;
 use App\Listeners\SendUnavailabilityRejectedNotification;
@@ -53,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ShiftTransferRejected::class, SendShiftTransferRejectedNotification::class);
         Event::listen(ShiftTransferExpired::class, SendShiftTransferExpiredNotification::class);
         Event::listen(ShiftTransferCancelled::class, SendShiftTransferCancelledNotification::class);
+        Event::listen(ShiftTransferredToExternal::class, SendShiftTransferredToExternalNotification::class);
 
         ResetPassword::createUrlUsing(function (object $user, string $token): string {
             return route('password.reset', ['token' => $token, 'email' => $user->email]);

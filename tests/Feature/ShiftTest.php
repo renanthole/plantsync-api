@@ -228,4 +228,37 @@ class ShiftTest extends TestCase
             ->assertJsonPath('data.created_by', $admin->id)
             ->assertJsonPath('data.created_by_name', $admin->name);
     }
+
+    public function test_index_filters_by_month(): void
+    {
+        $headers      = $this->adminHeaders();
+        $collaborator = User::factory()->withRates(60, 80, 90)->create();
+
+        foreach (['2026-08-31', '2026-09-01', '2026-09-30', '2026-10-01'] as $date) {
+            ShiftAssignment::factory()->create(['collaborator_id' => $collaborator->id, 'date' => $date]);
+        }
+
+        $dates = collect(
+            $this->withHeaders($headers)
+                ->getJson('/api/v1/shifts?month=2026-09&per_page=100')
+                ->assertOk()
+                ->json('data')
+        )->pluck('date')->sort()->values()->all();
+
+        $this->assertSame(['2026-09-01', '2026-09-30'], $dates);
+    }
+
+    public function test_collaborator_only_sees_own_shifts(): void
+    {
+        [$user, $headers] = $this->collaboratorWithHeaders();
+        User::factory()->withRates(60, 80, 90)->create();
+        $mine  = ShiftAssignment::factory()->create(['collaborator_id' => $user->id]);
+        ShiftAssignment::factory()->create();
+
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/shifts?per_page=100')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $mine->id);
+    }
 }

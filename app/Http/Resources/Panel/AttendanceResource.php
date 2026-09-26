@@ -33,6 +33,7 @@ class AttendanceResource extends JsonResource
             'sector'            => $shift->sector?->name,
             'collaborator_id'   => $shift->collaborator_id,
             'collaborator_name' => $shift->collaborator?->name ?? $shift->collaborator_name,
+            'external_professional_name' => $shift->external_professional_name,
             'specialty'         => $shift->collaborator?->specialty?->value,
             'attendance'        => [
                 'status'       => $this->status->value,

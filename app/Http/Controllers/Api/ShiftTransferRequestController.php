@@ -33,6 +33,29 @@ class ShiftTransferRequestController extends Controller
         return $this->success(ShiftTransferRequestResource::collection($transferRequests));
     }
 
+    /**
+     * Colegas elegíveis para receber o plantão. Colaboradores não têm acesso
+     * a GET /users (restrito a admin), então a tela de troca usa esta rota.
+     */
+    public function candidates(Request $request): JsonResponse
+    {
+        $request->validate(['shift_id' => ['required', 'uuid']]);
+
+        $shift = $this->shiftRepository->findById($request->input('shift_id'));
+
+        if (! $shift) {
+            return $this->error('Shift not found', 404);
+        }
+
+        if ($shift->collaborator_id !== $request->user()->id && ! $request->user()->isAdmin()) {
+            return $this->error('Forbidden.', 403);
+        }
+
+        $owner = $shift->collaborator ?? $request->user();
+
+        return $this->success($this->transferRequestService->candidatesFor($shift, $owner));
+    }
+
     public function store(StoreShiftTransferRequestRequest $request): JsonResponse
     {
         $shift = $this->shiftRepository->findById($request->validated('shift_id'));

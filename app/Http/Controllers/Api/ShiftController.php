@@ -29,10 +29,14 @@ class ShiftController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $paginator = $this->shiftRepository->paginate(
-            $request->only(['collaborator_id', 'status', 'date_from', 'date_to', 'sector_id']),
-            (int) $request->get('per_page', 20),
-        );
+        $filters = $request->only(['collaborator_id', 'status', 'date_from', 'date_to', 'sector_id', 'month']);
+
+        // Colaborador enxerga apenas os próprios plantões.
+        if (! $request->user()->isAdmin()) {
+            $filters['collaborator_id'] = $request->user()->id;
+        }
+
+        $paginator = $this->shiftRepository->paginate($filters, (int) $request->get('per_page', 20));
 
         return $this->paginatedSuccess(ShiftResource::collection($paginator), $paginator);
     }

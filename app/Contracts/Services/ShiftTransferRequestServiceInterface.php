@@ -2,12 +2,20 @@
 
 namespace App\Contracts\Services;
 
+use App\Models\ShiftAssignment;
 use App\Models\ShiftTransferRequest;
 use App\Models\User;
 
 interface ShiftTransferRequestServiceInterface
 {
     public function create(array $data, User $requester): ShiftTransferRequest;
+
+    /**
+     * Colegas que podem receber o plantão, com a disponibilidade de cada um.
+     *
+     * @return \Illuminate\Support\Collection<int, array{id: string, name: string, specialty: ?string, available: bool, unavailable_reason: ?string}>
+     */
+    public function candidatesFor(ShiftAssignment $shift, User $requester): \Illuminate\Support\Collection;
 
     public function accept(ShiftTransferRequest $transferRequest, User $actor): ShiftTransferRequest;
 

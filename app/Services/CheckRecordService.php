@@ -9,11 +9,20 @@ use App\DTOs\FaceVerificationResult;
 use App\Enums\CheckType;
 use App\Enums\FaceVerificationStatus;
 use App\Enums\ShiftStatus;
+use App\Models\ShiftAssignment;
 use App\Models\ShiftCheckRecord;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class CheckRecordService implements CheckRecordServiceInterface
 {
+    /**
+     * Diferença máxima (para mais ou para menos) entre a duração real do
+     * plantão (check-in → check-out) e a planejada na escala sem que o
+     * colaborador precise justificar.
+     */
+    public const DURATION_TOLERANCE_MINUTES = 15;
+
     public function __construct(
         private readonly CheckRecordRepositoryInterface $checkRecordRepository,
         private readonly ShiftRepositoryInterface $shiftRepository,
@@ -54,6 +63,7 @@ class CheckRecordService implements CheckRecordServiceInterface
             'longitude' => $data['longitude'] ?? null,
             'notes' => $data['notes'] ?? null,
             'registered_by' => $data['registered_by'] ?? null,
+            'is_retroactive' => $data['is_retroactive'] ?? false,
         ]);
     }
 
@@ -75,6 +85,15 @@ class CheckRecordService implements CheckRecordServiceInterface
             throw ValidationException::withMessages(['shift_id' => ['Check-out already exists for this shift.']]);
         }
 
+        $checkedAt = isset($data['checked_at']) ? Carbon::parse($data['checked_at']) : now();
+
+        $durationJustification = $this->resolveDurationJustification(
+            $shift,
+            $checkIn->checked_at,
+            $checkedAt,
+            $data['duration_justification'] ?? null,
+        );
+
         $faceResult = null;
         if (isset($data['face_image_path'])) {
             $faceResult = $this->faceVerificationService->verify($data['collaborator_id'], $data['face_image_path']);
@@ -84,7 +103,7 @@ class CheckRecordService implements CheckRecordServiceInterface
             'shift_id' => $data['shift_id'],
             'collaborator_id' => $data['collaborator_id'],
             'type' => CheckType::CheckOut->value,
-            'checked_at' => $data['checked_at'] ?? now(),
+            'checked_at' => $checkedAt,
             'face_status' => $faceResult?->status->value ?? FaceVerificationStatus::Skipped->value,
             'face_image_path' => $data['face_image_path'] ?? null,
             'confidence_score' => $faceResult?->confidenceScore ?? null,
@@ -92,11 +111,49 @@ class CheckRecordService implements CheckRecordServiceInterface
             'longitude' => $data['longitude'] ?? null,
             'notes' => $data['notes'] ?? null,
             'registered_by' => $data['registered_by'] ?? null,
+            'is_retroactive' => $data['is_retroactive'] ?? false,
+            'duration_justification' => $durationJustification,
         ]);
 
         $this->shiftRepository->update($shift, ['status' => ShiftStatus::Completed->value]);
 
         return $record;
+    }
+
+    /**
+     * Exige justificativa quando a duração real difere da planejada na escala
+     * além de [DURATION_TOLERANCE_MINUTES]. Retorna a justificativa a gravar
+     * (null quando a duração está dentro da tolerância).
+     */
+    private function resolveDurationJustification(
+        ShiftAssignment $shift,
+        Carbon $checkInAt,
+        Carbon $checkOutAt,
+        ?string $justification,
+    ): ?string {
+        $plannedMinutes = (int) round($shift->start_datetime->diffInMinutes($shift->end_datetime, true));
+        $actualMinutes = (int) round($checkInAt->diffInMinutes($checkOutAt, true));
+
+        if (abs($actualMinutes - $plannedMinutes) <= self::DURATION_TOLERANCE_MINUTES) {
+            return null;
+        }
+
+        if (blank($justification)) {
+            throw ValidationException::withMessages([
+                'duration_justification' => [sprintf(
+                    'A duração do plantão (%s) difere da planejada na escala (%s). Justifique o motivo.',
+                    self::formatMinutes($actualMinutes),
+                    self::formatMinutes($plannedMinutes),
+                )],
+            ]);
+        }
+
+        return trim($justification);
+    }
+
+    private static function formatMinutes(int $minutes): string
+    {
+        return sprintf('%dh%02d', intdiv($minutes, 60), $minutes % 60);
     }
 
     public function verifyFace(string $collaboratorId, string $imagePath): FaceVerificationResult

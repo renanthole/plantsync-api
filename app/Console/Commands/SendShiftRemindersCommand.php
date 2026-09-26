@@ -30,9 +30,18 @@ class SendShiftRemindersCommand extends Command
         parent::__construct();
     }
 
+    /** Plantões ativos entre ontem e amanhã, carregados uma vez por execução. */
+    private ?\Illuminate\Support\Collection $candidates = null;
+
     public function handle(): int
     {
         $now = now();
+
+        $this->candidates = ShiftAssignment::whereDate('date', '>=', $now->copy()->subDay()->toDateString())
+            ->whereDate('date', '<=', $now->copy()->addDay()->toDateString())
+            ->whereNotIn('status', [ShiftStatus::Cancelled->value, ShiftStatus::Completed->value])
+            ->with(['checkRecords', 'sector'])
+            ->get();
 
         $this->processPreStartReminders($now);
         $this->processShiftStartAlert($now);
@@ -50,7 +59,7 @@ class SendShiftRemindersCommand extends Command
         foreach (self::PRE_START_WINDOWS as $minutes) {
             $target = $now->copy()->addMinutes($minutes);
 
-            $this->findShiftsAtTime($target, 'start_time')
+            $this->findShiftsAtTime($target, 'start')
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_start_pre_{$shift->id}_{$minutes}";
 
@@ -72,7 +81,7 @@ class SendShiftRemindersCommand extends Command
 
     private function processShiftStartAlert(Carbon $now): void
     {
-        $this->findShiftsAtTime($now, 'start_time')
+        $this->findShiftsAtTime($now, 'start')
             ->each(function (ShiftAssignment $shift) {
                 $cacheKey = "shift_start_alert_{$shift->id}";
 
@@ -96,7 +105,7 @@ class SendShiftRemindersCommand extends Command
         foreach (self::OVERDUE_WINDOWS as $minutes) {
             $target = $now->copy()->subMinutes($minutes);
 
-            $this->findShiftsAtTime($target, 'start_time')
+            $this->findShiftsAtTime($target, 'start')
                 ->filter(fn (ShiftAssignment $shift) => ! $this->hasCheckIn($shift))
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_start_overdue_{$shift->id}_{$minutes}";
@@ -122,7 +131,7 @@ class SendShiftRemindersCommand extends Command
         foreach (self::PRE_START_WINDOWS as $minutes) {
             $target = $now->copy()->addMinutes($minutes);
 
-            $this->findShiftsAtTime($target, 'end_time')
+            $this->findShiftsAtTime($target, 'end')
                 ->filter(fn (ShiftAssignment $shift) => $this->hasCheckIn($shift))
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_end_pre_{$shift->id}_{$minutes}";
@@ -145,7 +154,7 @@ class SendShiftRemindersCommand extends Command
 
     private function processShiftEndAlert(Carbon $now): void
     {
-        $this->findShiftsAtTime($now, 'end_time')
+        $this->findShiftsAtTime($now, 'end')
             ->filter(fn (ShiftAssignment $shift) => $this->hasCheckIn($shift))
             ->each(function (ShiftAssignment $shift) {
                 $cacheKey = "shift_end_alert_{$shift->id}";
@@ -170,7 +179,7 @@ class SendShiftRemindersCommand extends Command
         foreach (self::OVERDUE_WINDOWS as $minutes) {
             $target = $now->copy()->subMinutes($minutes);
 
-            $this->findShiftsAtTime($target, 'end_time')
+            $this->findShiftsAtTime($target, 'end')
                 ->filter(fn (ShiftAssignment $shift) => $this->hasCheckIn($shift) && ! $this->hasCheckOut($shift))
                 ->each(function (ShiftAssignment $shift) use ($minutes) {
                     $cacheKey = "shift_end_overdue_{$shift->id}_{$minutes}";
@@ -191,17 +200,27 @@ class SendShiftRemindersCommand extends Command
         }
     }
 
-    private function findShiftsAtTime(Carbon $target, string $timeColumn): \Illuminate\Support\Collection
+    /**
+     * Busca plantões cujo início/fim real cai em [alvo ± tolerância].
+     *
+     * Compara datetimes completos (não só o horário) para cobrir plantões
+     * noturnos — cujo fim cai no dia seguinte a `date` — e janelas que
+     * atravessam a meia-noite.
+     *
+     * @param 'start'|'end' $edge
+     */
+    private function findShiftsAtTime(Carbon $target, string $edge): \Illuminate\Support\Collection
     {
         $from = $target->copy()->subMinutes(self::TOLERANCE_MINUTES);
         $to   = $target->copy()->addMinutes(self::TOLERANCE_MINUTES);
 
-        return ShiftAssignment::whereDate('date', $target->toDateString())
-            ->whereNotIn('status', [ShiftStatus::Cancelled->value, ShiftStatus::Completed->value])
-            ->whereTime($timeColumn, '>=', $from->toTimeString())
-            ->whereTime($timeColumn, '<=', $to->toTimeString())
-            ->with(['checkRecords', 'sector'])
-            ->get();
+        return $this->candidates
+            ->filter(function (ShiftAssignment $shift) use ($edge, $from, $to) {
+                $moment = $edge === 'start' ? $shift->start_datetime : $shift->end_datetime;
+
+                return $moment->between($from, $to);
+            })
+            ->values();
     }
 
     private function hasCheckIn(ShiftAssignment $shift): bool

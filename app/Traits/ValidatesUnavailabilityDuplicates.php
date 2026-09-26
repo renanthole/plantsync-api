@@ -4,7 +4,8 @@ namespace App\Traits;
 
 use App\Enums\UnavailabilityStatus;
 use App\Models\UnavailabilityEntry;
-use App\Models\UnavailabilityTimeRange;
+use App\Models\UnavailabilityGrid;
+use App\Support\UnavailabilityIntervals;
 use Illuminate\Validation\Validator;
 
 trait ValidatesUnavailabilityDuplicates
@@ -12,7 +13,11 @@ trait ValidatesUnavailabilityDuplicates
     protected function unavailabilityDuplicateValidator(?string $excludeGridId = null): \Closure
     {
         return function (Validator $validator) use ($excludeGridId) {
-            $collaboratorId = $this->user()->id;
+            $collaboratorId = $excludeGridId
+                ? (UnavailabilityGrid::find($excludeGridId)?->collaborator_id ?? $this->user()->id)
+                : ($this->user()->isAdmin() && $this->filled('collaborator_id')
+                    ? $this->input('collaborator_id')
+                    : $this->user()->id);
 
             foreach ($this->input('entries', []) as $index => $entry) {
                 if (empty($entry['date']) || empty($entry['period'])) {
@@ -39,30 +44,26 @@ trait ValidatesUnavailabilityDuplicates
                 }
             }
 
+            $active = [
+                UnavailabilityStatus::Draft,
+                UnavailabilityStatus::Submitted,
+                UnavailabilityStatus::Approved,
+            ];
+
             foreach ($this->input('time_ranges', []) as $index => $range) {
                 if (empty($range['date']) || ! isset($range['start_hour']) || ! isset($range['end_hour'])) {
                     continue;
                 }
 
-                $startMins = (int) $range['start_hour'] * 60 + (int) ($range['start_minute'] ?? 0);
-                $endMins   = (int) $range['end_hour'] * 60 + (int) ($range['end_minute'] ?? 0);
+                [$start, $end] = UnavailabilityIntervals::fromRange(
+                    $range['date'],
+                    (int) $range['start_hour'],
+                    (int) ($range['start_minute'] ?? 0),
+                    (int) $range['end_hour'],
+                    (int) ($range['end_minute'] ?? 0),
+                );
 
-                $exists = UnavailabilityTimeRange::whereHas('grid', function ($q) use ($collaboratorId, $excludeGridId) {
-                    $q->where('collaborator_id', $collaboratorId)
-                      ->where('status', '!=', UnavailabilityStatus::Rejected->value);
-
-                    if ($excludeGridId) {
-                        $q->where('id', '!=', $excludeGridId);
-                    }
-                })
-                ->whereDate('date', $range['date'])
-                ->where(function ($q) use ($startMins, $endMins) {
-                    $q->whereRaw('(start_hour * 60 + COALESCE(start_minute, 0)) < ?', [$endMins])
-                      ->whereRaw('(end_hour * 60 + COALESCE(end_minute, 0)) > ?', [$startMins]);
-                })
-                ->exists();
-
-                if ($exists) {
+                if (UnavailabilityIntervals::overlaps($collaboratorId, $start, $end, $active, $excludeGridId)) {
                     $validator->errors()->add(
                         "time_ranges.{$index}.start_hour",
                         'Já existe um registro de indisponibilidade ativo com horário conflitante para esta data.'

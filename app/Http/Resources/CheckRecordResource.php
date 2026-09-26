@@ -23,6 +23,8 @@ class CheckRecordResource extends JsonResource
             'notes' => $this->notes,
             'registered_by' => $this->registered_by,
             'registered_by_name' => $this->whenLoaded('registeredBy', fn () => $this->registeredBy?->name),
+            'is_retroactive' => (bool) $this->is_retroactive,
+            'duration_justification' => $this->duration_justification,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

@@ -6,17 +6,24 @@ use App\Contracts\Repositories\ShiftRepositoryInterface;
 use App\Contracts\Repositories\ShiftTransferRequestRepositoryInterface;
 use App\Contracts\Repositories\TransferSettingRepositoryInterface;
 use App\Contracts\Repositories\UserRepositoryInterface;
+use App\Contracts\Services\ShiftServiceInterface;
 use App\Contracts\Services\ShiftTransferRequestServiceInterface;
+use App\Enums\ShiftStatus;
 use App\Enums\ShiftTransferStatus;
+use App\Enums\UnavailabilityStatus;
 use App\Enums\UserRole;
 use App\Events\ShiftTransferAccepted;
 use App\Events\ShiftTransferCancelled;
 use App\Events\ShiftTransferExpired;
 use App\Events\ShiftTransferRejected;
 use App\Events\ShiftTransferRequested;
+use App\Events\ShiftTransferredToExternal;
+use App\Exceptions\MissingRateException;
 use App\Models\ShiftAssignment;
 use App\Models\ShiftTransferRequest;
 use App\Models\User;
+use App\Support\UnavailabilityIntervals;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,11 +34,16 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
         private readonly ShiftRepositoryInterface $shiftRepository,
         private readonly UserRepositoryInterface $userRepository,
         private readonly TransferSettingRepositoryInterface $transferSettingRepository,
+        private readonly ShiftServiceInterface $shiftService,
     ) {}
 
     public function create(array $data, User $requester): ShiftTransferRequest
     {
         $shift = $this->shiftRepository->findById($data['shift_id']);
+
+        if (filled($data['external_professional_name'] ?? null)) {
+            return $this->transferToExternal($shift, trim($data['external_professional_name']), $data['reason'] ?? null, $requester);
+        }
 
         $toCollaborator = $this->userRepository->findById($data['to_collaborator_id']);
 
@@ -58,6 +70,8 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
             ]);
         }
 
+        $this->ensureTargetCanTake($shift, $toCollaborator);
+
         $transferRequest = $this->transferRequestRepository->create([
             'shift_id'             => $shift->id,
             'from_collaborator_id' => $requester->id,
@@ -69,6 +83,154 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
         ShiftTransferRequested::dispatch($transferRequest);
 
         return $transferRequest;
+    }
+
+    /**
+     * Troca para "Outros": o plantão é repassado a um profissional de fora da
+     * equipe. Como ninguém no app pode aceitar, o efeito é imediato — o plantão
+     * é cancelado (sai da escala e do pagamento do colaborador) guardando o
+     * nome de quem o cobriu, e a solicitação já nasce aceita.
+     */
+    private function transferToExternal(ShiftAssignment $shift, string $externalName, ?string $reason, User $requester): ShiftTransferRequest
+    {
+        if (! in_array($shift->status, [ShiftStatus::Pending, ShiftStatus::Confirmed], true)) {
+            throw ValidationException::withMessages([
+                'shift_id' => ['Este plantão não pode mais ser transferido.'],
+            ]);
+        }
+
+        if (! $this->isWithinAllowedWindow($shift)) {
+            throw ValidationException::withMessages([
+                'shift_id' => [$this->windowMessage()],
+            ]);
+        }
+
+        if ($this->transferRequestRepository->findPendingForShift($shift->id)) {
+            throw ValidationException::withMessages([
+                'shift_id' => ['Já existe uma solicitação de transferência em andamento para este plantão.'],
+            ]);
+        }
+
+        $transferRequest = DB::transaction(function () use ($shift, $externalName, $reason, $requester) {
+            $this->shiftRepository->update($shift, [
+                'status'                     => ShiftStatus::Cancelled->value,
+                'external_professional_name' => $externalName,
+            ]);
+
+            return $this->transferRequestRepository->create([
+                'shift_id'                   => $shift->id,
+                'from_collaborator_id'       => $requester->id,
+                'to_collaborator_id'         => null,
+                'external_professional_name' => $externalName,
+                'reason'                     => $reason,
+                'status'                     => ShiftTransferStatus::Accepted->value,
+                'responded_at'               => now(),
+                'decided_by'                 => $requester->id,
+            ]);
+        });
+
+        ShiftTransferredToExternal::dispatch($transferRequest);
+
+        return $transferRequest;
+    }
+
+    public function candidatesFor(ShiftAssignment $shift, User $requester): Collection
+    {
+        $busyIds = $this->overlappingShifts($shift)->pluck('collaborator_id')->unique()->flip();
+
+        return User::query()
+            ->where('role', UserRole::Collaborator->value)
+            ->where('is_active', true)
+            ->where('id', '!=', $requester->id)
+            ->orderBy('name')
+            ->get()
+            ->map(function (User $user) use ($shift, $busyIds) {
+                $reason = $this->unavailableReason($shift, $user, $busyIds->has($user->id))
+                    ?? ($this->hasRatesFor($shift, $user) ? null : 'Sem valores de plantão cadastrados');
+
+                return [
+                    'id'                 => $user->id,
+                    'name'               => $user->name,
+                    'specialty'          => $user->specialty?->value,
+                    'available'          => $reason === null,
+                    'unavailable_reason' => $reason,
+                ];
+            })
+            ->values();
+    }
+
+    /**
+     * Plantões ativos que se sobrepõem ao intervalo de [$shift] (inclui os que
+     * começaram no dia anterior e atravessam a meia-noite).
+     *
+     * @return Collection<int, ShiftAssignment>
+     */
+    private function overlappingShifts(ShiftAssignment $shift, ?string $collaboratorId = null): Collection
+    {
+        $start = $shift->start_datetime;
+        $end   = $shift->end_datetime;
+
+        return ShiftAssignment::query()
+            ->where('id', '!=', $shift->id)
+            ->where('status', '!=', ShiftStatus::Cancelled->value)
+            ->when($collaboratorId, fn ($q) => $q->where('collaborator_id', $collaboratorId))
+            ->whereDate('date', '>=', $start->copy()->subDay()->toDateString())
+            ->whereDate('date', '<=', $end->toDateString())
+            ->get()
+            ->filter(fn (ShiftAssignment $other) => $other->start_datetime->lt($end) && $other->end_datetime->gt($start))
+            ->values();
+    }
+
+    private function unavailableReason(ShiftAssignment $shift, User $user, bool $hasOverlappingShift): ?string
+    {
+        if ($hasOverlappingShift) {
+            return 'Possui plantão no mesmo horário';
+        }
+
+        if (UnavailabilityIntervals::overlaps($user->id, $shift->start_datetime, $shift->end_datetime, [UnavailabilityStatus::Approved])) {
+            return 'Indisponível neste horário';
+        }
+
+        return null;
+    }
+
+    /**
+     * Garante no servidor o que a lista de candidatos já mostra: o destino
+     * está livre no horário e tem valores cadastrados para o rateio.
+     */
+    private function ensureTargetCanTake(ShiftAssignment $shift, User $target): void
+    {
+        $hasOverlap = $this->overlappingShifts($shift, $target->id)->isNotEmpty();
+
+        if ($reason = $this->unavailableReason($shift, $target, $hasOverlap)) {
+            throw ValidationException::withMessages([
+                'to_collaborator_id' => ["{$target->name}: {$reason}."],
+            ]);
+        }
+
+        if (! $this->hasRatesFor($shift, $target)) {
+            throw ValidationException::withMessages([
+                'to_collaborator_id' => ["{$target->name} não possui valores de plantão cadastrados. Procure a gestão."],
+            ]);
+        }
+    }
+
+    /** Se o profissional tem as faixas de valor necessárias para o rateio do plantão. */
+    private function hasRatesFor(ShiftAssignment $shift, User $user): bool
+    {
+        try {
+            $this->shiftService->previewValue([
+                'collaborator_id' => $user->id,
+                'date'            => $shift->date->toDateString(),
+                'start_time'      => $shift->start_time,
+                'end_time'        => $shift->end_time,
+                'value_per_hour'  => $shift->value_per_hour,
+            ]);
+
+            return true;
+        } catch (MissingRateException) {
+            return false;
+        }
     }
 
     public function accept(ShiftTransferRequest $transferRequest, User $actor): ShiftTransferRequest
@@ -94,11 +256,12 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
             ]);
         }
 
+        // O destino pode ter recebido outro plantão no mesmo horário depois do pedido.
+        $this->ensureTargetCanTake($shift, $transferRequest->toCollaborator);
+
         $transferRequest = DB::transaction(function () use ($transferRequest, $shift, $actor) {
-            $this->shiftRepository->update($shift, [
-                'collaborator_id'   => $transferRequest->to_collaborator_id,
-                'collaborator_name' => $transferRequest->toCollaborator->name,
-            ]);
+            // Refaz o rateio com as faixas de quem recebe o plantão.
+            $this->shiftService->reassign($shift, $transferRequest->toCollaborator);
 
             return $this->transferRequestRepository->update($transferRequest, [
                 'status'       => ShiftTransferStatus::Accepted->value,

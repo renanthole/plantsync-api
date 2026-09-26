@@ -19,6 +19,7 @@ class ShiftAssignment extends Model
     protected $fillable = [
         'collaborator_id',
         'collaborator_name',
+        'external_professional_name',
         'date',
         'start_time',
         'end_time',

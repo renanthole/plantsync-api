@@ -25,6 +25,8 @@ class ShiftCheckRecord extends Model
         'longitude',
         'notes',
         'registered_by',
+        'is_retroactive',
+        'duration_justification',
     ];
 
     protected function casts(): array
@@ -36,6 +38,7 @@ class ShiftCheckRecord extends Model
             'longitude' => 'decimal:7',
             'type' => CheckType::class,
             'face_status' => FaceVerificationStatus::class,
+            'is_retroactive' => 'boolean',
         ];
     }
 

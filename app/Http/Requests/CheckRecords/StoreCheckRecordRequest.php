@@ -23,6 +23,9 @@ class StoreCheckRecordRequest extends FormRequest
             'latitude'   => ['nullable', 'numeric', 'between:-90,90'],
             'longitude'  => ['nullable', 'numeric', 'between:-180,180'],
             'notes'      => ['nullable', 'string'],
+            // Obrigatória no check-out quando a duração real difere da
+            // planejada além da tolerância (validado no CheckRecordService).
+            'duration_justification' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

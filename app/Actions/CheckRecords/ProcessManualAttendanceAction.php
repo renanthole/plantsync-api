@@ -44,6 +44,7 @@ class ProcessManualAttendanceAction
             'checked_at' => $checkInAt,
             'notes' => $data['notes'],
             'registered_by' => $registeredBy,
+            'is_retroactive' => true,
         ]);
 
         $checkOut = $this->checkRecordService->processCheckOut([
@@ -52,6 +53,10 @@ class ProcessManualAttendanceAction
             'checked_at' => $checkOutAt,
             'notes' => $data['notes'],
             'registered_by' => $registeredBy,
+            'is_retroactive' => true,
+            // A justificativa do admin também cobre eventual divergência de
+            // duração quando ele informa horários diferentes dos da escala.
+            'duration_justification' => $data['notes'],
         ]);
 
         return [$checkIn, $checkOut];

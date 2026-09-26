@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Contracts\Repositories\ShiftRepositoryInterface;
 use App\Models\ShiftAssignment;
+use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,14 @@ class ShiftRepository implements ShiftRepositoryInterface
             $query->where('sector_id', $filters['sector_id']);
         }
 
-        return $query->orderByDesc('date')->paginate($perPage);
+        // Mês no formato YYYY-MM (enviado pelo app); valores inválidos são ignorados.
+        if (isset($filters['month']) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $filters['month'])) {
+            $month = Carbon::createFromFormat('Y-m-d', $filters['month'] . '-01');
+            $query->whereDate('date', '>=', $month->copy()->startOfMonth()->toDateString())
+                ->whereDate('date', '<=', $month->copy()->endOfMonth()->toDateString());
+        }
+
+        return $query->orderByDesc('date')->orderBy('id')->paginate($perPage);
     }
 
     public function findById(string $id): ?ShiftAssignment

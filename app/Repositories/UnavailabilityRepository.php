@@ -26,6 +26,11 @@ class UnavailabilityRepository implements UnavailabilityRepositoryInterface
             $query->whereDate('period_start', '>=', $filters['period_start']);
         }
 
+        // Grades que ainda cobrem a data informada ou terminam depois dela.
+        if (isset($filters['period_end_from'])) {
+            $query->whereDate('period_end', '>=', $filters['period_end_from']);
+        }
+
         if (isset($filters['period_end'])) {
             $query->whereDate('period_end', '<=', $filters['period_end']);
         }

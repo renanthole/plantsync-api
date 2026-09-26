@@ -15,6 +15,8 @@ class ShiftResource extends JsonResource
             'collaborator_id' => $this->collaborator_id,
             'collaborator' => $this->whenLoaded('collaborator', fn () => new UserResource($this->collaborator)),
             'collaborator_name' => $this->collaborator_name,
+            // Preenchido quando o plantão foi repassado a um profissional de fora da equipe.
+            'external_professional_name' => $this->external_professional_name,
             'date' => $this->date?->toDateString(),
             'start_time' => $this->start_time,
             'end_time' => $this->end_time,

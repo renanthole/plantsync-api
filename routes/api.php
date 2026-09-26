@@ -89,6 +89,7 @@ Route::prefix('v1')->group(function () {
         // Check Records
         Route::post('check-records', [CheckRecordController::class, 'store']);
         Route::get('check-records/shift/{shiftId}', [CheckRecordController::class, 'byShift']);
+        Route::post('shifts/{id}/retroactive-attendance', [CheckRecordController::class, 'retroactiveAttendance']);
         Route::middleware('admin')->group(function () {
             Route::get('check-records', [CheckRecordController::class, 'index']);
             Route::post('shifts/{id}/manual-attendance', [CheckRecordController::class, 'manualAttendance']);
@@ -113,6 +114,7 @@ Route::prefix('v1')->group(function () {
 
         // Shift Transfer Requests
         Route::get('shift-transfer-requests', [ShiftTransferRequestController::class, 'index']);
+        Route::get('shift-transfer-requests/candidates', [ShiftTransferRequestController::class, 'candidates']);
         Route::post('shift-transfer-requests', [ShiftTransferRequestController::class, 'store']);
         Route::patch('shift-transfer-requests/{id}/accept', [ShiftTransferRequestController::class, 'accept']);
         Route::patch('shift-transfer-requests/{id}/reject', [ShiftTransferRequestController::class, 'reject']);

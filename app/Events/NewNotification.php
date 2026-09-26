@@ -32,6 +32,7 @@ class NewNotification implements ShouldBroadcastNow
     {
         return [
             'id'         => $this->notification->id,
+            'user_id'    => $this->notification->user_id,
             'title'      => $this->notification->title,
             'message'    => $this->notification->message,
             'type'       => $this->notification->type->value,

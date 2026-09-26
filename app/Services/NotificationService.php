@@ -27,46 +27,89 @@ class NotificationService implements NotificationServiceInterface
             'type'    => $type->value,
         ]);
 
-        NewNotification::dispatch($notification);
+        // Falha no WebSocket (Reverb fora do ar) não pode impedir o envio do push.
+        try {
+            NewNotification::dispatch($notification);
+        } catch (\Throwable $e) {
+            Log::warning('[Broadcast] falha ao transmitir notificação: ' . $e->getMessage());
+        }
 
         $user = User::find($userId);
         if ($user?->fcm_token) {
-            $this->sendFcmPush($user->fcm_token, $data, $type, (string) $notification->id);
+            $this->sendFcmPush($user, $data, $type, (string) $notification->id);
         }
 
         return $notification;
     }
 
+    /**
+     * Envia push com payload `notification` para que o próprio SO exiba a
+     * notificação com o app em background/encerrado (obrigatório no iOS).
+     */
     private function sendFcmPush(
-        string $token,
+        User $user,
         array $data,
         NotificationType $type,
         string $notificationId
     ): void {
         try {
-            $credentials = json_decode(file_get_contents(storage_path('firebase/service-account.json')), true);
+            $credentials = json_decode(file_get_contents(config('services.fcm.credentials')), true);
             $projectId   = $credentials['project_id'];
             $accessToken = $this->getFcmAccessToken($credentials);
 
-            Http::withHeaders([
-                'Authorization' => 'Bearer ' . $accessToken,
-            ])->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
-                'message' => [
-                    'token' => $token,
-                    'data'  => [
-                        'title'           => $data['title'],
-                        'body'            => $data['message'],
-                        'type'            => $type->value,
-                        'notification_id' => $notificationId,
+            $response = Http::withToken($accessToken)
+                ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
+                    'message' => [
+                        'token'        => $user->fcm_token,
+                        'notification' => [
+                            'title' => $data['title'],
+                            'body'  => $data['message'],
+                        ],
+                        'data' => [
+                            'title'           => $data['title'],
+                            'body'            => $data['message'],
+                            'type'            => $type->value,
+                            'notification_id' => $notificationId,
+                        ],
+                        'android' => [
+                            'priority'     => 'high',
+                            'notification' => [
+                                'channel_id' => 'plantsync_realtime',
+                                'icon'       => 'ic_notification',
+                                'sound'      => 'default',
+                            ],
+                        ],
+                        'apns' => [
+                            'headers' => [
+                                'apns-priority'  => '10',
+                                'apns-push-type' => 'alert',
+                            ],
+                            'payload' => [
+                                'aps' => ['sound' => 'default'],
+                            ],
+                        ],
                     ],
-                    'android' => [
-                        'priority'     => 'high',
-                        // 'notification' => [
-                            // 'channel_id' => 'plantsync_realtime',
-                        // ],
-                    ],
-                ],
-            ]);
+                ]);
+
+            if ($response->failed()) {
+                $error = $response->json('error.details.0.errorCode') ?? $response->json('error.status');
+
+                Log::error('[FCM] envio recusado', [
+                    'user_id' => $user->id,
+                    'status'  => $response->status(),
+                    'error'   => $error,
+                    'body'    => $response->json('error.message'),
+                ]);
+
+                if ($response->status() === 401) {
+                    Cache::forget('fcm_access_token');
+                }
+
+                // Token expirado/desinstalado: remove para não tentar de novo.
+                if ($error === 'UNREGISTERED') {
+                    $user->update(['fcm_token' => null]);
+                }
+            }
         } catch (\Throwable $e) {
             Log::error('[FCM] falha ao enviar push: ' . $e->getMessage());
         }
@@ -74,26 +117,37 @@ class NotificationService implements NotificationServiceInterface
 
     private function getFcmAccessToken(array $credentials): string
     {
-        return Cache::remember('fcm_access_token', 3300, function () use ($credentials) {
-            $now     = time();
-            $header  = $this->base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
-            $payload = $this->base64UrlEncode(json_encode([
-                'iss'   => $credentials['client_email'],
-                'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
-                'aud'   => 'https://oauth2.googleapis.com/token',
-                'exp'   => $now + 3600,
-                'iat'   => $now,
-            ]));
+        if ($cached = Cache::get('fcm_access_token')) {
+            return $cached;
+        }
 
-            openssl_sign($header . '.' . $payload, $signature, $credentials['private_key'], 'sha256WithRSAEncryption');
+        $now     = time();
+        $header  = $this->base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+        $payload = $this->base64UrlEncode(json_encode([
+            'iss'   => $credentials['client_email'],
+            'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+            'aud'   => 'https://oauth2.googleapis.com/token',
+            'exp'   => $now + 3600,
+            'iat'   => $now,
+        ]));
 
-            $jwt = $header . '.' . $payload . '.' . $this->base64UrlEncode($signature);
+        openssl_sign($header . '.' . $payload, $signature, $credentials['private_key'], 'sha256WithRSAEncryption');
 
-            return Http::asForm()->post('https://oauth2.googleapis.com/token', [
-                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-                'assertion'  => $jwt,
-            ])->json('access_token');
-        });
+        $jwt = $header . '.' . $payload . '.' . $this->base64UrlEncode($signature);
+
+        $token = Http::asForm()->post('https://oauth2.googleapis.com/token', [
+            'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+            'assertion'  => $jwt,
+        ])->json('access_token');
+
+        if (! $token) {
+            throw new \RuntimeException('não foi possível obter o access token do FCM');
+        }
+
+        // Só guarda em cache quando o token foi obtido — evita cachear null por 55 min.
+        Cache::put('fcm_access_token', $token, 3300);
+
+        return $token;
     }
 
     private function base64UrlEncode(string $data): string
