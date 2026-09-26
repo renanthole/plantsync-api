@@ -9,6 +9,7 @@ use App\Contracts\Services\ReportServiceInterface;
 use App\DTOs\AttendanceSnapshot;
 use App\Enums\AttendanceStatus;
 use App\Enums\RateBand;
+use App\Models\ShiftTransferRequest;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -16,6 +17,8 @@ use Illuminate\Support\Collection;
  * Consolida valores e horas dos plantões. O valor considerado é o `total_value`
  * congelado no plantão; as horas trabalhadas vêm dos registros de check-in/check-out.
  * Plantões cancelados não entram nos totais, apenas na contagem de cancelados.
+ * Os repassados a profissionais de fora da equipe (troca para "Outros") são
+ * cancelados na escala, mas aparecem destacados para a conferência da gestão.
  */
 class ReportService implements ReportServiceInterface
 {
@@ -33,11 +36,12 @@ class ReportService implements ReportServiceInterface
         $snapshots = $this->attendanceService->forPeriod($filters);
 
         return [
-            'period'          => $this->period($filters),
-            'totals'          => $this->totals($snapshots),
-            'by_professional' => $this->byProfessional($snapshots),
-            'by_sector'       => $this->bySector($snapshots),
-            'by_band'         => $this->byBand($snapshots),
+            'period'             => $this->period($filters),
+            'totals'             => $this->totals($snapshots),
+            'by_professional'    => $this->byProfessional($snapshots),
+            'by_sector'          => $this->bySector($snapshots),
+            'by_band'            => $this->byBand($snapshots),
+            'external_transfers' => $this->externalTransfers($snapshots),
         ];
     }
 
@@ -49,8 +53,8 @@ class ReportService implements ReportServiceInterface
         ]);
 
         return [
-            'period'       => $this->period($filters),
-            'professional' => [
+            'period'             => $this->period($filters),
+            'professional'       => [
                 'id'                  => $professional->id,
                 'name'                => $professional->name,
                 'email'               => $professional->email,
@@ -59,10 +63,11 @@ class ReportService implements ReportServiceInterface
                 'registration_number' => $professional->registration_number,
                 'is_active'           => $professional->is_active,
             ],
-            'totals'    => $this->totals($snapshots),
-            'by_sector' => $this->bySector($snapshots),
-            'by_band'   => $this->byBand($snapshots),
-            'shifts'    => $snapshots->values(),
+            'totals'             => $this->totals($snapshots),
+            'by_sector'          => $this->bySector($snapshots),
+            'by_band'            => $this->byBand($snapshots),
+            'shifts'             => $snapshots->values(),
+            'external_transfers' => $this->externalTransfers($snapshots),
         ];
     }
 
@@ -76,6 +81,7 @@ class ReportService implements ReportServiceInterface
 
         $scheduledHours = (float) $valid->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->total_hours);
         $totalValue     = (float) $valid->sum(fn (AttendanceSnapshot $snapshot) => (float) $snapshot->shift->total_value);
+        $external       = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $this->isExternalTransfer($snapshot));
 
         return [
             'shifts'                 => $valid->count(),
@@ -88,7 +94,60 @@ class ReportService implements ReportServiceInterface
             'worked_hours'           => round((float) $valid->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->workedHours), 2),
             'total_value'            => round($totalValue, 2),
             'average_value_per_hour' => $scheduledHours > 0 ? round($totalValue / $scheduledHours, 2) : 0.0,
+            'external_transfers'     => $external->count(),
+            'external_hours'         => round((float) $external->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->total_hours), 2),
         ];
+    }
+
+    /**
+     * Plantões repassados a profissionais externos, com o motivo informado na troca.
+     *
+     * @param  Collection<int, AttendanceSnapshot>  $snapshots
+     * @return array<int, array<string, mixed>>
+     */
+    private function externalTransfers(Collection $snapshots): array
+    {
+        $external = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $this->isExternalTransfer($snapshot));
+
+        if ($external->isEmpty()) {
+            return [];
+        }
+
+        $transfers = ShiftTransferRequest::query()
+            ->whereIn('shift_id', $external->map(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->id))
+            ->whereNotNull('external_professional_name')
+            ->latest()
+            ->get()
+            ->unique('shift_id')
+            ->keyBy('shift_id');
+
+        return $external
+            ->map(function (AttendanceSnapshot $snapshot) use ($transfers) {
+                $shift    = $snapshot->shift;
+                $transfer = $transfers->get($shift->id);
+
+                return [
+                    'shift_id'                   => $shift->id,
+                    'date'                       => $shift->date?->toDateString(),
+                    'time_range'                 => $shift->start_datetime->format('H:i').' - '.$shift->end_datetime->format('H:i'),
+                    'sector_id'                  => $shift->sector_id,
+                    'sector_name'                => $shift->sector?->name,
+                    'collaborator_id'            => $shift->collaborator_id,
+                    'collaborator_name'          => $shift->collaborator?->name ?? $shift->collaborator_name,
+                    'external_professional_name' => $shift->external_professional_name,
+                    'total_hours'                => round($shift->total_hours, 2),
+                    'total_value'                => (float) $shift->total_value,
+                    'reason'                     => $transfer?->reason,
+                    'transferred_at'             => ($transfer?->responded_at ?? $transfer?->created_at)?->toIso8601String(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function isExternalTransfer(AttendanceSnapshot $snapshot): bool
+    {
+        return $snapshot->isCancelled() && filled($snapshot->shift->external_professional_name);
     }
 
     /**

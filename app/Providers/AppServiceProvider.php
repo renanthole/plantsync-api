@@ -31,6 +31,7 @@ use App\Listeners\SendUnavailabilitySubmittedNotification;
 use App\Models\User;
 use App\Observers\UserObserver;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -57,8 +58,14 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ShiftTransferCancelled::class, SendShiftTransferCancelledNotification::class);
         Event::listen(ShiftTransferredToExternal::class, SendShiftTransferredToExternalNotification::class);
 
-        ResetPassword::createUrlUsing(function (object $user, string $token): string {
-            return route('password.reset', ['token' => $token, 'email' => $user->email]);
+        ResetPassword::toMailUsing(function (object $user, string $token): MailMessage {
+            return (new MailMessage)
+                ->subject('Redefinição de senha - MovGuard')
+                ->view('emails.reset-password', [
+                    'user'   => $user,
+                    'url'    => route('password.reset', ['token' => $token, 'email' => $user->email]),
+                    'expire' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire'),
+                ]);
         });
     }
 }

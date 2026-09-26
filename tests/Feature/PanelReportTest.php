@@ -7,8 +7,10 @@ use App\Enums\CheckType;
 use App\Enums\FaceVerificationStatus;
 use App\Enums\RateBand;
 use App\Enums\ShiftStatus;
+use App\Enums\ShiftTransferStatus;
 use App\Models\Sector;
 use App\Models\ShiftAssignment;
+use App\Models\ShiftTransferRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -88,6 +90,8 @@ class PanelReportTest extends TestCase
                 'worked_hours'           => 12.5,
                 'total_value'            => 1560,
                 'average_value_per_hour' => 65,
+                'external_transfers'     => 0,
+                'external_hours'         => 0,
             ])
             ->assertJsonPath('data.by_professional.0.collaborator_id', $ana->id)
             ->assertJsonPath('data.by_professional.0.shifts', 2)
@@ -101,6 +105,55 @@ class PanelReportTest extends TestCase
                 ['band' => RateBand::WeekdayDay->value, 'label' => RateBand::WeekdayDay->label(), 'hours' => 18, 'value' => 1020],
                 ['band' => RateBand::WeekdayNight->value, 'label' => RateBand::WeekdayNight->label(), 'hours' => 0, 'value' => 0],
                 ['band' => RateBand::Weekend->value, 'label' => RateBand::Weekend->label(), 'hours' => 6, 'value' => 540],
+            ]);
+    }
+
+    public function test_overview_highlights_shifts_transferred_to_external_professionals(): void
+    {
+        $this->travelTo('2026-09-10 12:00:00');
+        $headers = $this->adminHeaders();
+
+        $ana    = User::factory()->withRates(60, 80, 90)->create();
+        $sector = Sector::factory()->create(['name' => 'UTI Adulto']);
+
+        $this->shiftFor($ana, $sector, '2026-08-03', '06:00', '18:00');
+        $external = $this->shiftFor($ana, $sector, '2026-08-04', '07:00', '13:00', [
+            'status'                     => ShiftStatus::Cancelled,
+            'external_professional_name' => 'Maria Souza',
+        ]);
+        ShiftTransferRequest::create([
+            'shift_id'                   => $external->id,
+            'from_collaborator_id'       => $ana->id,
+            'external_professional_name' => 'Maria Souza',
+            'reason'                     => 'Viagem.',
+            'status'                     => ShiftTransferStatus::Accepted,
+            'responded_at'               => '2026-08-01 10:00:00',
+        ]);
+        // Cancelado sem repasse: não é listado como troca para externo.
+        $this->shiftFor($ana, $sector, '2026-08-05', '06:00', '12:00', ['status' => ShiftStatus::Cancelled]);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/panel/reports/overview?date_from=2026-08-01&date_to=2026-08-31')
+            ->assertOk()
+            ->assertJsonPath('data.totals.shifts', 1)
+            ->assertJsonPath('data.totals.cancelled_shifts', 2)
+            ->assertJsonPath('data.totals.external_transfers', 1)
+            ->assertJsonPath('data.totals.external_hours', 6)
+            ->assertJsonPath('data.by_professional.0.external_transfers', 1)
+            ->assertJsonCount(1, 'data.external_transfers')
+            ->assertJsonPath('data.external_transfers.0', [
+                'shift_id'                   => $external->id,
+                'date'                       => '2026-08-04',
+                'time_range'                 => '07:00 - 13:00',
+                'sector_id'                  => $sector->id,
+                'sector_name'                => 'UTI Adulto',
+                'collaborator_id'            => $ana->id,
+                'collaborator_name'          => $ana->name,
+                'external_professional_name' => 'Maria Souza',
+                'total_hours'                => 6,
+                'total_value'                => 360,
+                'reason'                     => 'Viagem.',
+                'transferred_at'             => '2026-08-01T10:00:00-03:00',
             ]);
     }
 
@@ -145,7 +198,8 @@ class PanelReportTest extends TestCase
             ->assertJsonCount(1, 'data.shifts')
             ->assertJsonPath('data.shifts.0.id', $shift->id)
             ->assertJsonPath('data.shifts.0.attendance.status', AttendanceStatus::Completed->value)
-            ->assertJsonPath('data.shifts.0.attendance.worked_hours', 12.5);
+            ->assertJsonPath('data.shifts.0.attendance.worked_hours', 12.5)
+            ->assertJsonPath('data.external_transfers', []);
     }
 
     public function test_professional_report_returns_404_for_unknown_professional(): void
