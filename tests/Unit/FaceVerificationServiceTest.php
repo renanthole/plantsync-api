@@ -9,6 +9,8 @@ use App\Enums\FaceVerificationStatus;
 use App\Exceptions\FaceNotEnrolledException;
 use App\Models\User;
 use App\Services\FaceVerificationService;
+use Aws\Rekognition\RekognitionClient;
+use Aws\Result;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
@@ -21,6 +23,8 @@ class FaceVerificationServiceTest extends TestCase
 
     private FaceEmbeddingExtractorInterface $embeddingExtractor;
 
+    private RekognitionClient $rekognition;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -29,7 +33,12 @@ class FaceVerificationServiceTest extends TestCase
 
         $this->userRepository     = Mockery::mock(UserRepositoryInterface::class);
         $this->embeddingExtractor = Mockery::mock(FaceEmbeddingExtractorInterface::class);
-        $this->service            = new FaceVerificationService($this->userRepository, $this->embeddingExtractor);
+        $this->rekognition        = Mockery::mock(RekognitionClient::class);
+        $this->service            = new FaceVerificationService(
+            $this->userRepository,
+            $this->embeddingExtractor,
+            $this->rekognition,
+        );
     }
 
     public function test_verify_returns_passed_when_embeddings_match(): void
@@ -103,5 +112,66 @@ class FaceVerificationServiceTest extends TestCase
 
         $this->service->verify('some-id', 'faces/test/img.jpg');
     }
-}
 
+    // ─── Rekognition (caminho usado em produção) ─────────────────────────────
+
+    private function rekognitionMatch(?string $faceId, float $similarity = 98.5): void
+    {
+        $this->rekognition
+            ->shouldReceive('searchFacesByImage')
+            ->once()
+            ->andReturn(new Result([
+                'FaceMatches' => $faceId === null ? [] : [[
+                    'Similarity' => $similarity,
+                    'Face'       => ['FaceId' => $faceId],
+                ]],
+            ]));
+    }
+
+    public function test_verify_with_rekognition_passes_when_matched_face_is_the_users(): void
+    {
+        $user                      = new User;
+        $user->rekognition_face_id = 'face-123';
+
+        $this->userRepository->shouldReceive('findById')->once()->andReturn($user);
+        $this->rekognitionMatch('face-123');
+        Storage::disk('local')->put('faces/test/img.jpg', 'fake');
+
+        $result = $this->service->verify('some-id', 'faces/test/img.jpg');
+
+        $this->assertTrue($result->passed);
+        $this->assertEquals(FaceVerificationStatus::Verified, $result->status);
+        $this->assertEquals(0.985, $result->confidenceScore);
+        Storage::disk('local')->assertMissing('faces/test/img.jpg');
+    }
+
+    public function test_verify_with_rekognition_fails_when_face_belongs_to_someone_else(): void
+    {
+        $user                      = new User;
+        $user->rekognition_face_id = 'face-123';
+
+        $this->userRepository->shouldReceive('findById')->once()->andReturn($user);
+        $this->rekognitionMatch('face-de-outra-pessoa');
+        Storage::disk('local')->put('faces/test/img.jpg', 'fake');
+
+        $result = $this->service->verify('some-id', 'faces/test/img.jpg');
+
+        $this->assertFalse($result->passed);
+        $this->assertEquals(FaceVerificationStatus::Failed, $result->status);
+    }
+
+    public function test_verify_with_rekognition_fails_when_no_face_matches(): void
+    {
+        $user                      = new User;
+        $user->rekognition_face_id = 'face-123';
+
+        $this->userRepository->shouldReceive('findById')->once()->andReturn($user);
+        $this->rekognitionMatch(null);
+        Storage::disk('local')->put('faces/test/img.jpg', 'fake');
+
+        $result = $this->service->verify('some-id', 'faces/test/img.jpg');
+
+        $this->assertFalse($result->passed);
+        $this->assertEquals(0.0, $result->confidenceScore);
+    }
+}

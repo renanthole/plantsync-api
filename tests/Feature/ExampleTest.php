@@ -8,12 +8,11 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * A API não tem página inicial: a raiz responde 404 de propósito
+     * (routes/web.php). As páginas públicas ficam em /privacidade etc.
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_the_root_url_is_not_exposed(): void
     {
-        $response = $this->get('/');
-
-        $response->assertStatus(200);
+        $this->get('/')->assertNotFound();
     }
 }
