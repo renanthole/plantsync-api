@@ -26,9 +26,12 @@ Route::prefix('v1')->group(function () {
 
     // Auth
     Route::prefix('auth')->group(function () {
-        Route::post('login', [AuthController::class, 'login']);
-        Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
-        Route::post('reset-password', [AuthController::class, 'resetPassword']);
+        // Limite por IP contra força bruta de senha e abuso do envio de e-mails.
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('login', [AuthController::class, 'login']);
+            Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+            Route::post('reset-password', [AuthController::class, 'resetPassword']);
+        });
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
@@ -56,8 +59,10 @@ Route::prefix('v1')->group(function () {
             Route::get('users/{id}', [UserController::class, 'show']);
             Route::patch('users/{id}/complete-profile', [UserController::class, 'completeProfile']);
             Route::patch('users/{id}/tutorial-seen', [UserController::class, 'markTutorialSeen']);
-            Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
-            Route::post('users/{id}/verify-face', [UserController::class, 'verifyFace']);
+            Route::middleware('throttle:20,1')->group(function () {
+                Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
+                Route::post('users/{id}/verify-face', [UserController::class, 'verifyFace']);
+            });
         });
 
         // Valores de plantão por faixa
@@ -101,7 +106,8 @@ Route::prefix('v1')->group(function () {
         Route::get('handovers/{id}', [HandoverController::class, 'show']);
         Route::patch('handovers/{id}/receive', [HandoverController::class, 'receive']);
 
-        Route::post('/handovers/plant-reformulate', \App\Http\Controllers\PlantReformulatorController::class);
+        Route::post('/handovers/plant-reformulate', \App\Http\Controllers\PlantReformulatorController::class)
+            ->middleware('throttle:20,1');
 
         // Unavailability
         Route::get('unavailability', [UnavailabilityController::class, 'index']);
@@ -169,8 +175,11 @@ Route::prefix('v1')->group(function () {
 
         // Face Recognition (Rekognition) — cadastro de face (apenas admin)
         Route::middleware('admin')->post('employees/{employee}/face', [FaceRecognitionController::class, 'enrollFace']);
-    });
 
-    // Timeclock punch — autenticado pela própria biometria, sem token Sanctum
-    Route::post('timeclock/punch', [FaceRecognitionController::class, 'punch']);
+        // Timeclock punch (totem) — identifica o funcionário pelo rosto. Exige
+        // sessão de admin no dispositivo: aberta, a rota permitia descobrir
+        // dados de qualquer pessoa cadastrada a partir de uma foto.
+        Route::middleware(['admin', 'throttle:30,1'])
+            ->post('timeclock/punch', [FaceRecognitionController::class, 'punch']);
+    });
 });

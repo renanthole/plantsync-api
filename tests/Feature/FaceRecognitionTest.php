@@ -124,7 +124,7 @@ class FaceRecognitionTest extends TestCase
                 frameUrl: 'https://bucket.s3.us-east-1.amazonaws.com/frames/tmp_uuid.jpg',
             ));
 
-        $this->postJson('/api/v1/timeclock/punch', [
+        $this->withHeaders($this->adminHeaders())->postJson('/api/v1/timeclock/punch', [
             'photo' => $this->fakePhoto(),
             'type'  => PunchType::In->value,
         ])
@@ -146,7 +146,7 @@ class FaceRecognitionTest extends TestCase
             ->once()
             ->andReturn(null);
 
-        $this->postJson('/api/v1/timeclock/punch', [
+        $this->withHeaders($this->adminHeaders())->postJson('/api/v1/timeclock/punch', [
             'photo' => $this->fakePhoto(),
             'type'  => PunchType::In->value,
         ])
@@ -164,7 +164,7 @@ class FaceRecognitionTest extends TestCase
             ->once()
             ->andReturn(null);
 
-        $this->postJson('/api/v1/timeclock/punch', [
+        $this->withHeaders($this->adminHeaders())->postJson('/api/v1/timeclock/punch', [
             'photo' => $this->fakePhoto(),
             'type'  => PunchType::Out->value,
         ])
@@ -179,7 +179,7 @@ class FaceRecognitionTest extends TestCase
             ->once()
             ->andReturn(null);
 
-        $this->postJson('/api/v1/timeclock/punch', [
+        $this->withHeaders($this->adminHeaders())->postJson('/api/v1/timeclock/punch', [
             'photo' => $this->fakePhoto(),
             'type'  => PunchType::In->value,
         ])
@@ -189,14 +189,14 @@ class FaceRecognitionTest extends TestCase
 
     public function test_punch_requires_photo_and_type(): void
     {
-        $this->postJson('/api/v1/timeclock/punch', [])
+        $this->withHeaders($this->adminHeaders())->postJson('/api/v1/timeclock/punch', [])
             ->assertUnprocessable()
             ->assertJsonStructure(['errors' => ['photo', 'type']]);
     }
 
     public function test_punch_requires_valid_type_enum(): void
     {
-        $this->postJson('/api/v1/timeclock/punch', [
+        $this->withHeaders($this->adminHeaders())->postJson('/api/v1/timeclock/punch', [
             'photo' => $this->fakePhoto(),
             'type'  => 'invalid_type',
         ])
@@ -234,7 +234,7 @@ class FaceRecognitionTest extends TestCase
             ->once()
             ->andThrow($awsException);
 
-        $this->postJson('/api/v1/timeclock/punch', [
+        $this->withHeaders($this->adminHeaders())->postJson('/api/v1/timeclock/punch', [
             'photo' => $this->fakePhoto(),
             'type'  => PunchType::In->value,
         ])
