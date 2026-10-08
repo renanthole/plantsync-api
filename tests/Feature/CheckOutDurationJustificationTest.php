@@ -39,13 +39,15 @@ class CheckOutDurationJustificationTest extends TestCase
         ]);
     }
 
+    /** O horário do ponto é sempre o do servidor — simulamos o relógio. */
     private function checkOut(string $at, array $extra = [])
     {
+        $this->travelTo(Carbon::parse($at));
+
         return $this->withHeaders(['Authorization' => 'Bearer ' . $this->owner->createToken('t')->plainTextToken])
             ->postJson('/api/v1/check-records', [
-                'shift_id'   => $this->shift->id,
-                'type'       => 'check_out',
-                'checked_at' => $at,
+                'shift_id' => $this->shift->id,
+                'type'     => 'check_out',
                 ...$extra,
             ]);
     }

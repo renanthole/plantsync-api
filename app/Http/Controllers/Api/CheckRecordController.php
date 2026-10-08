@@ -43,7 +43,16 @@ class CheckRecordController extends Controller
 
     public function store(StoreCheckRecordRequest $request): JsonResponse
     {
-        $validated = $request->safe()->except('face_image');
+        // O horário do ponto ao vivo é sempre o do servidor: aceitar o do
+        // aparelho permitiria lançar pontos em qualquer horário. Lançamentos
+        // fora de hora seguem pelo fluxo retroativo, que tem regras próprias.
+        $validated = $request->safe()->except(['face_image', 'checked_at']);
+
+        $shift = $this->shiftRepository->findById($validated['shift_id']);
+
+        if (! $shift || $shift->collaborator_id !== $request->user()->id) {
+            return $this->error('Forbidden.', 403);
+        }
 
         $data = array_merge($validated, [
             'collaborator_id' => $request->user()->id,

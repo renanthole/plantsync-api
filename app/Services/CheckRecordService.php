@@ -46,10 +46,7 @@ class CheckRecordService implements CheckRecordServiceInterface
             throw ValidationException::withMessages(['shift_id' => ['Check-in already exists for this shift.']]);
         }
 
-        $faceResult = null;
-        if (isset($data['face_image_path'])) {
-            $faceResult = $this->faceVerificationService->verify($data['collaborator_id'], $data['face_image_path']);
-        }
+        $faceResult = $this->verifyFaceOrFail($data);
 
         return $this->checkRecordRepository->create([
             'shift_id' => $data['shift_id'],
@@ -94,10 +91,7 @@ class CheckRecordService implements CheckRecordServiceInterface
             $data['duration_justification'] ?? null,
         );
 
-        $faceResult = null;
-        if (isset($data['face_image_path'])) {
-            $faceResult = $this->faceVerificationService->verify($data['collaborator_id'], $data['face_image_path']);
-        }
+        $faceResult = $this->verifyFaceOrFail($data);
 
         $record = $this->checkRecordRepository->create([
             'shift_id' => $data['shift_id'],
@@ -154,6 +148,26 @@ class CheckRecordService implements CheckRecordServiceInterface
     private static function formatMinutes(int $minutes): string
     {
         return sprintf('%dh%02d', intdiv($minutes, 60), $minutes % 60);
+    }
+
+    /**
+     * Verifica a foto enviada no ponto contra o rosto cadastrado. Um rosto
+     * que não confere bloqueia o registro — o status gravado nunca vem do
+     * cliente. Sem foto, o ponto é registrado como "sem biometria" (skipped).
+     */
+    private function verifyFaceOrFail(array $data): ?FaceVerificationResult
+    {
+        if (! isset($data['face_image_path'])) {
+            return null;
+        }
+
+        $result = $this->faceVerificationService->verify($data['collaborator_id'], $data['face_image_path']);
+
+        if (! $result->passed) {
+            throw ValidationException::withMessages(['face_image' => ['Face did not match.']]);
+        }
+
+        return $result;
     }
 
     public function verifyFace(string $collaboratorId, string $imagePath): FaceVerificationResult
