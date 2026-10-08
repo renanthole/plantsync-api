@@ -19,10 +19,19 @@ class SendShiftRemindersCommand extends Command
 
     protected $description = 'Envia lembretes de início/fim de plantão e alertas de atraso no check-in/check-out';
 
-    private const PRE_START_WINDOWS  = [30, 20, 10];
-    private const OVERDUE_WINDOWS    = [10, 20, 30];
-    private const TOLERANCE_MINUTES  = 1;
-    private const CACHE_TTL_SECONDS  = 3600;
+    /** Lembretes antes do início/fim, em minutos (do maior para o menor). */
+    private const PRE_WINDOWS = [30, 20, 10];
+
+    /** Alertas de atraso no check-in/check-out, em minutos após o horário. */
+    private const OVERDUE_WINDOWS = [10, 20, 30];
+
+    /** Quanto antes do horário exato o alerta "começa/termina agora" pode sair. */
+    private const EARLY_TOLERANCE_SECONDS = 60;
+
+    /** Prazo para o alerta "começa/termina agora" ainda fazer sentido. */
+    private const ALERT_GRACE_MINUTES = 10;
+
+    private const CACHE_TTL_SECONDS = 6 * 3600;
 
     public function __construct(
         private readonly NotificationServiceInterface $notificationService,
@@ -30,197 +39,156 @@ class SendShiftRemindersCommand extends Command
         parent::__construct();
     }
 
-    /** Plantões ativos entre ontem e amanhã, carregados uma vez por execução. */
-    private ?\Illuminate\Support\Collection $candidates = null;
-
+    /**
+     * Cada aviso cobre uma faixa de tempo (não um minuto exato) e é enviado
+     * uma única vez (Cache::add). Se uma execução do agendador atrasar ou
+     * for pulada, o aviso sai na execução seguinte em vez de se perder.
+     */
     public function handle(): int
     {
         $now = now();
 
-        $this->candidates = ShiftAssignment::whereDate('date', '>=', $now->copy()->subDay()->toDateString())
+        $candidates = ShiftAssignment::whereDate('date', '>=', $now->copy()->subDay()->toDateString())
             ->whereDate('date', '<=', $now->copy()->addDay()->toDateString())
             ->whereNotIn('status', [ShiftStatus::Cancelled->value, ShiftStatus::Completed->value])
+            ->whereNotNull('collaborator_id')
             ->with(['checkRecords', 'sector'])
             ->get();
 
-        $this->processPreStartReminders($now);
-        $this->processShiftStartAlert($now);
-        $this->processOverdueCheckIn($now);
-
-        $this->processPreEndReminders($now);
-        $this->processShiftEndAlert($now);
-        $this->processOverdueCheckOut($now);
+        foreach ($candidates as $shift) {
+            $this->processStart($shift, $now);
+            $this->processEnd($shift, $now);
+        }
 
         return self::SUCCESS;
     }
 
-    private function processPreStartReminders(Carbon $now): void
+    private function processStart(ShiftAssignment $shift, Carbon $now): void
     {
-        foreach (self::PRE_START_WINDOWS as $minutes) {
-            $target = $now->copy()->addMinutes($minutes);
+        if ($this->hasCheckIn($shift)) {
+            return;
+        }
 
-            $this->findShiftsAtTime($target, 'start')
-                ->each(function (ShiftAssignment $shift) use ($minutes) {
-                    $cacheKey = "shift_start_pre_{$shift->id}_{$minutes}";
+        $sector = $shift->sector?->name;
+        $secondsUntil = $now->diffInSeconds($shift->start_datetime, false);
 
-                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
-                        return;
-                    }
+        if ($window = $this->preWindow($secondsUntil)) {
+            $minutes = $this->minutesLeft($secondsUntil, $window);
+            $this->sendOnce("shift_start_pre_{$shift->id}_{$window}", $shift, NotificationType::ShiftStartReminder,
+                'Plantão começa em breve',
+                "Seu plantão no setor {$sector} começa em {$minutes} minutos.");
 
-                    $this->notificationService->send(
-                        userId: $shift->collaborator_id,
-                        type: NotificationType::ShiftStartReminder,
-                        data: [
-                            'title'   => 'Plantão começa em breve',
-                            'message' => "Seu plantão no setor {$shift->sector?->name} começa em {$minutes} minutos.",
-                        ],
-                    );
-                });
+            return;
+        }
+
+        if ($this->isAlertTime($secondsUntil)) {
+            $this->sendOnce("shift_start_alert_{$shift->id}", $shift, NotificationType::ShiftStartAlert,
+                'Hora de iniciar o plantão!',
+                "Seu plantão no setor {$sector} começa agora. Realize o check-in.");
+
+            return;
+        }
+
+        if ($window = $this->overdueWindow($secondsUntil)) {
+            $this->sendOnce("shift_start_overdue_{$shift->id}_{$window}", $shift, NotificationType::ShiftStartOverdue,
+                'Check-in não realizado!',
+                "Seu plantão no setor {$sector} começou há {$window} minutos e o check-in ainda não foi registrado.");
         }
     }
 
-    private function processShiftStartAlert(Carbon $now): void
+    private function processEnd(ShiftAssignment $shift, Carbon $now): void
     {
-        $this->findShiftsAtTime($now, 'start')
-            ->each(function (ShiftAssignment $shift) {
-                $cacheKey = "shift_start_alert_{$shift->id}";
-
-                if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
-                    return;
-                }
-
-                $this->notificationService->send(
-                    userId: $shift->collaborator_id,
-                    type: NotificationType::ShiftStartAlert,
-                    data: [
-                        'title'   => 'Hora de iniciar o plantão!',
-                        'message' => "Seu plantão no setor {$shift->sector?->name} começa agora. Realize o check-in.",
-                    ],
-                );
-            });
-    }
-
-    private function processOverdueCheckIn(Carbon $now): void
-    {
-        foreach (self::OVERDUE_WINDOWS as $minutes) {
-            $target = $now->copy()->subMinutes($minutes);
-
-            $this->findShiftsAtTime($target, 'start')
-                ->filter(fn (ShiftAssignment $shift) => ! $this->hasCheckIn($shift))
-                ->each(function (ShiftAssignment $shift) use ($minutes) {
-                    $cacheKey = "shift_start_overdue_{$shift->id}_{$minutes}";
-
-                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
-                        return;
-                    }
-
-                    $this->notificationService->send(
-                        userId: $shift->collaborator_id,
-                        type: NotificationType::ShiftStartOverdue,
-                        data: [
-                            'title'   => 'Check-in não realizado!',
-                            'message' => "Seu plantão no setor {$shift->sector?->name} começou há {$minutes} minutos e o check-in ainda não foi registrado.",
-                        ],
-                    );
-                });
+        if (! $this->hasCheckIn($shift) || $this->hasCheckOut($shift)) {
+            return;
         }
-    }
 
-    private function processPreEndReminders(Carbon $now): void
-    {
-        foreach (self::PRE_START_WINDOWS as $minutes) {
-            $target = $now->copy()->addMinutes($minutes);
+        $sector = $shift->sector?->name;
+        $secondsUntil = $now->diffInSeconds($shift->end_datetime, false);
 
-            $this->findShiftsAtTime($target, 'end')
-                ->filter(fn (ShiftAssignment $shift) => $this->hasCheckIn($shift))
-                ->each(function (ShiftAssignment $shift) use ($minutes) {
-                    $cacheKey = "shift_end_pre_{$shift->id}_{$minutes}";
+        if ($window = $this->preWindow($secondsUntil)) {
+            $minutes = $this->minutesLeft($secondsUntil, $window);
+            $this->sendOnce("shift_end_pre_{$shift->id}_{$window}", $shift, NotificationType::ShiftEndReminder,
+                'Plantão termina em breve',
+                "Seu plantão no setor {$sector} termina em {$minutes} minutos.");
 
-                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
-                        return;
-                    }
-
-                    $this->notificationService->send(
-                        userId: $shift->collaborator_id,
-                        type: NotificationType::ShiftEndReminder,
-                        data: [
-                            'title'   => 'Plantão termina em breve',
-                            'message' => "Seu plantão no setor {$shift->sector?->name} termina em {$minutes} minutos.",
-                        ],
-                    );
-                });
+            return;
         }
-    }
 
-    private function processShiftEndAlert(Carbon $now): void
-    {
-        $this->findShiftsAtTime($now, 'end')
-            ->filter(fn (ShiftAssignment $shift) => $this->hasCheckIn($shift))
-            ->each(function (ShiftAssignment $shift) {
-                $cacheKey = "shift_end_alert_{$shift->id}";
+        if ($this->isAlertTime($secondsUntil)) {
+            $this->sendOnce("shift_end_alert_{$shift->id}", $shift, NotificationType::ShiftEndAlert,
+                'Hora de finalizar o plantão!',
+                "Seu plantão no setor {$sector} termina agora. Realize o check-out.");
 
-                if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
-                    return;
-                }
+            return;
+        }
 
-                $this->notificationService->send(
-                    userId: $shift->collaborator_id,
-                    type: NotificationType::ShiftEndAlert,
-                    data: [
-                        'title'   => 'Hora de finalizar o plantão!',
-                        'message' => "Seu plantão no setor {$shift->sector?->name} termina agora. Realize o check-out.",
-                    ],
-                );
-            });
-    }
-
-    private function processOverdueCheckOut(Carbon $now): void
-    {
-        foreach (self::OVERDUE_WINDOWS as $minutes) {
-            $target = $now->copy()->subMinutes($minutes);
-
-            $this->findShiftsAtTime($target, 'end')
-                ->filter(fn (ShiftAssignment $shift) => $this->hasCheckIn($shift) && ! $this->hasCheckOut($shift))
-                ->each(function (ShiftAssignment $shift) use ($minutes) {
-                    $cacheKey = "shift_end_overdue_{$shift->id}_{$minutes}";
-
-                    if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
-                        return;
-                    }
-
-                    $this->notificationService->send(
-                        userId: $shift->collaborator_id,
-                        type: NotificationType::ShiftEndOverdue,
-                        data: [
-                            'title'   => 'Check-out não realizado!',
-                            'message' => "Seu plantão no setor {$shift->sector?->name} terminou há {$minutes} minutos e o check-out ainda não foi registrado.",
-                        ],
-                    );
-                });
+        if ($window = $this->overdueWindow($secondsUntil)) {
+            $this->sendOnce("shift_end_overdue_{$shift->id}_{$window}", $shift, NotificationType::ShiftEndOverdue,
+                'Check-out não realizado!',
+                "Seu plantão no setor {$sector} terminou há {$window} minutos e o check-out ainda não foi registrado.");
         }
     }
 
     /**
-     * Busca plantões cujo início/fim real cai em [alvo ± tolerância].
-     *
-     * Compara datetimes completos (não só o horário) para cobrir plantões
-     * noturnos — cujo fim cai no dia seguinte a `date` — e janelas que
-     * atravessam a meia-noite.
-     *
-     * @param 'start'|'end' $edge
+     * Faixa de lembrete antecipado em que o horário cai: 30 cobre (20, 30]
+     * minutos antes, 20 cobre (10, 20] e 10 cobre (1, 10] — o último minuto
+     * fica com o alerta "agora".
      */
-    private function findShiftsAtTime(Carbon $target, string $edge): \Illuminate\Support\Collection
+    private function preWindow(float $secondsUntil): ?int
     {
-        $from = $target->copy()->subMinutes(self::TOLERANCE_MINUTES);
-        $to   = $target->copy()->addMinutes(self::TOLERANCE_MINUTES);
+        $windows = self::PRE_WINDOWS;
+        foreach ($windows as $i => $window) {
+            $lower = $windows[$i + 1] ?? 0;
+            $upperSeconds = $window * 60 + self::EARLY_TOLERANCE_SECONDS;
+            $lowerSeconds = $lower * 60 + self::EARLY_TOLERANCE_SECONDS;
 
-        return $this->candidates
-            ->filter(function (ShiftAssignment $shift) use ($edge, $from, $to) {
-                $moment = $edge === 'start' ? $shift->start_datetime : $shift->end_datetime;
+            if ($secondsUntil > $lowerSeconds && $secondsUntil <= $upperSeconds) {
+                return $window;
+            }
+        }
 
-                return $moment->between($from, $to);
-            })
-            ->values();
+        return null;
+    }
+
+    /** Do último minuto antes do horário até ALERT_GRACE_MINUTES depois. */
+    private function isAlertTime(float $secondsUntil): bool
+    {
+        return $secondsUntil <= self::EARLY_TOLERANCE_SECONDS
+            && $secondsUntil > -self::ALERT_GRACE_MINUTES * 60;
+    }
+
+    /** Faixa de atraso: 10 cobre [10, 20) minutos depois, 20 cobre [20, 30) e 30 cobre [30, 40). */
+    private function overdueWindow(float $secondsUntil): ?int
+    {
+        $elapsedMinutes = -$secondsUntil / 60;
+        $step = 10;
+
+        foreach (self::OVERDUE_WINDOWS as $window) {
+            if ($elapsedMinutes >= $window && $elapsedMinutes < $window + $step) {
+                return $window;
+            }
+        }
+
+        return null;
+    }
+
+    /** Minutos que realmente faltam (a execução pode ter atrasado), no máximo a faixa. */
+    private function minutesLeft(float $secondsUntil, int $window): int
+    {
+        return (int) max(1, min($window, ceil($secondsUntil / 60)));
+    }
+
+    private function sendOnce(string $cacheKey, ShiftAssignment $shift, NotificationType $type, string $title, string $message): void
+    {
+        if (! Cache::add($cacheKey, true, self::CACHE_TTL_SECONDS)) {
+            return;
+        }
+
+        $this->notificationService->send(
+            userId: $shift->collaborator_id,
+            type: $type,
+            data: ['title' => $title, 'message' => $message],
+        );
     }
 
     private function hasCheckIn(ShiftAssignment $shift): bool

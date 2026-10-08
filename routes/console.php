@@ -17,6 +17,8 @@ Artisan::command('inspire', function () {
 Schedule::command(GenerateFinancialOccurrencesCommand::class)->monthlyOn(1, '00:00');
 Schedule::command(NotifyUpcomingShiftsCommand::class)->hourly();
 Schedule::command(RemindUnavailabilitySubmissionCommand::class)->dailyAt('08:00');
-Schedule::command(SendShiftRemindersCommand::class)->everyMinute()->withoutOverlapping()->runInBackground();
+// withoutOverlapping() sem prazo segura a trava por 24h se uma execução em
+// segundo plano morrer — os lembretes parariam por um dia inteiro.
+Schedule::command(SendShiftRemindersCommand::class)->everyMinute()->withoutOverlapping(5)->runInBackground();
 Schedule::command(NotifyFinancialAlertsCommand::class)->dailyAt('08:00');
-Schedule::command(ExpireShiftTransferRequestsCommand::class)->everyMinute()->withoutOverlapping()->runInBackground();
+Schedule::command(ExpireShiftTransferRequestsCommand::class)->everyMinute()->withoutOverlapping(5)->runInBackground();

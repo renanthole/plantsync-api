@@ -86,4 +86,72 @@ class ShiftRemindersTest extends TestCase
 
         $this->assertSame($notification->user_id, $payload['user_id']);
     }
+
+    private function shiftAt(User $collaborator, string $date, string $start, string $end): ShiftAssignment
+    {
+        return ShiftAssignment::factory()->create([
+            'collaborator_id' => $collaborator->id,
+            'date'            => $date,
+            'start_time'      => $start,
+            'end_time'        => $end,
+        ]);
+    }
+
+    public function test_missed_reminder_is_sent_on_the_next_run_with_the_real_time_left(): void
+    {
+        $collaborator = User::factory()->withRates(60, 80, 90)->create();
+        $this->shiftAt($collaborator, '2026-09-24', '07:00', '19:00');
+
+        // O agendador não rodou às 06:30 nem às 06:40; volta às 06:45.
+        $this->travelTo(Carbon::parse('2026-09-24 06:45:10'));
+        $this->artisan('shifts:send-reminders')->assertSuccessful();
+
+        $reminder = Notification::where('user_id', $collaborator->id)->sole();
+        $this->assertSame(NotificationType::ShiftStartReminder->value, $reminder->type instanceof NotificationType ? $reminder->type->value : $reminder->type);
+        $this->assertStringContainsString('começa em 15 minutos', $reminder->message);
+    }
+
+    public function test_each_reminder_is_sent_once_across_runs(): void
+    {
+        $collaborator = User::factory()->withRates(60, 80, 90)->create();
+        $this->shiftAt($collaborator, '2026-09-24', '07:00', '19:00');
+
+        foreach (['06:30:00', '06:31:00', '06:35:00', '06:40:00', '06:41:00', '06:50:00', '06:59:30', '07:00:00', '07:05:00'] as $time) {
+            $this->travelTo(Carbon::parse("2026-09-24 {$time}"));
+            $this->artisan('shifts:send-reminders')->assertSuccessful();
+        }
+
+        $types = $this->notificationTypesFor($collaborator);
+        $this->assertSame(3, count(array_keys($types, NotificationType::ShiftStartReminder->value)));
+        $this->assertSame(1, count(array_keys($types, NotificationType::ShiftStartAlert->value)));
+    }
+
+    public function test_start_alerts_stop_after_check_in(): void
+    {
+        $collaborator = User::factory()->withRates(60, 80, 90)->create();
+        $shift = $this->shiftAt($collaborator, '2026-09-24', '07:00', '19:00');
+        ShiftCheckRecord::factory()->create([
+            'shift_id'        => $shift->id,
+            'collaborator_id' => $collaborator->id,
+            'type'            => CheckType::CheckIn,
+        ]);
+
+        foreach (['06:50:00', '07:00:00', '07:10:00'] as $time) {
+            $this->travelTo(Carbon::parse("2026-09-24 {$time}"));
+            $this->artisan('shifts:send-reminders')->assertSuccessful();
+        }
+
+        $this->assertSame([], $this->notificationTypesFor($collaborator));
+    }
+
+    public function test_overdue_check_in_alert_is_sent_when_run_is_late(): void
+    {
+        $collaborator = User::factory()->withRates(60, 80, 90)->create();
+        $this->shiftAt($collaborator, '2026-09-24', '07:00', '19:00');
+
+        $this->travelTo(Carbon::parse('2026-09-24 07:13:00'));
+        $this->artisan('shifts:send-reminders')->assertSuccessful();
+
+        $this->assertSame([NotificationType::ShiftStartOverdue->value], $this->notificationTypesFor($collaborator));
+    }
 }
