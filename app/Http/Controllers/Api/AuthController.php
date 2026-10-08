@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
+use App\Models\User;
 use App\Services\AuthService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -51,6 +52,14 @@ class AuthController extends Controller
     public function saveFcmToken(Request $request): JsonResponse
     {
         $request->validate(['fcm_token' => ['required', 'string', 'max:255']]);
+
+        // Um aparelho pertence a um usuário por vez: se outra conta usou este
+        // aparelho (ex.: sessão expirada sem logout), deixa de receber os
+        // pushes dela — senão o novo usuário veria notificações alheias.
+        User::where('fcm_token', $request->fcm_token)
+            ->where('id', '!=', $request->user()->id)
+            ->update(['fcm_token' => null]);
+
         $request->user()->update(['fcm_token' => $request->fcm_token]);
 
         return response()->json(['message' => 'Success']);

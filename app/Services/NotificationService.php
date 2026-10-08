@@ -46,12 +46,29 @@ class NotificationService implements NotificationServiceInterface
      * Envia push com payload `notification` para que o próprio SO exiba a
      * notificação com o app em background/encerrado (obrigatório no iOS).
      */
+    /**
+     * Envia um push de teste e devolve o resultado do FCM (null = aceito).
+     * Usado pelo comando notifications:test para diagnosticar a entrega.
+     */
+    public function sendTestPush(User $user): ?string
+    {
+        if (! $user->fcm_token) {
+            return 'NO_TOKEN';
+        }
+
+        return $this->sendFcmPush($user, [
+            'title'   => 'Teste de notificação',
+            'message' => 'Se você recebeu esta mensagem, as notificações estão funcionando.',
+        ], NotificationType::Alert, 'test-'.now()->timestamp);
+    }
+
+    /** @return string|null código de erro do FCM, ou null quando o envio foi aceito */
     private function sendFcmPush(
         User $user,
         array $data,
         NotificationType $type,
         string $notificationId
-    ): void {
+    ): ?string {
         try {
             $credentials = json_decode(file_get_contents(config('services.fcm.credentials')), true);
             $projectId   = $credentials['project_id'];
@@ -105,13 +122,27 @@ class NotificationService implements NotificationServiceInterface
                     Cache::forget('fcm_access_token');
                 }
 
-                // Token expirado/desinstalado: remove para não tentar de novo.
-                if ($error === 'UNREGISTERED') {
+                // Token expirado/desinstalado ou de outro projeto Firebase:
+                // remove para não tentar de novo (o app registra um novo).
+                if (in_array($error, ['UNREGISTERED', 'SENDER_ID_MISMATCH'], true)) {
                     $user->update(['fcm_token' => null]);
                 }
+
+                // A Apple recusou a autenticação do Firebase: a chave APNs
+                // (.p8) não está configurada ou é inválida no console do
+                // Firebase. Afeta TODOS os iPhones.
+                if ($error === 'THIRD_PARTY_AUTH_ERROR') {
+                    Log::critical('[FCM] APNs recusou o envio: confira a chave de autenticação APNs (.p8) em Firebase > Configurações do projeto > Cloud Messaging > Apple.');
+                }
+
+                return (string) ($error ?? $response->status());
             }
+
+            return null;
         } catch (\Throwable $e) {
             Log::error('[FCM] falha ao enviar push: ' . $e->getMessage());
+
+            return 'EXCEPTION: ' . $e->getMessage();
         }
     }
 

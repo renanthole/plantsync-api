@@ -64,4 +64,26 @@ class NotificationTest extends TestCase
             ->patchJson("/api/v1/notifications/{$otherNotification->id}/read")
             ->assertNotFound();
     }
+
+    public function test_fcm_token_moves_to_the_user_that_registered_it_last(): void
+    {
+        $previous = User::factory()->create(['fcm_token' => 'aparelho-compartilhado']);
+        $current  = User::factory()->create();
+
+        $this->withHeader('Authorization', 'Bearer ' . $current->createToken('t')->plainTextToken)
+            ->postJson('/api/v1/auth/fcm-token', ['fcm_token' => 'aparelho-compartilhado'])
+            ->assertOk();
+
+        $this->assertNull($previous->fresh()->fcm_token);
+        $this->assertSame('aparelho-compartilhado', $current->fresh()->fcm_token);
+    }
+
+    public function test_push_diagnostic_command_reports_missing_token(): void
+    {
+        $user = User::factory()->create(['fcm_token' => null]);
+
+        $this->artisan('notifications:test', ['email' => $user->email])
+            ->expectsOutputToContain('NO_TOKEN')
+            ->assertFailed();
+    }
 }
