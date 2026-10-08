@@ -90,6 +90,26 @@ class FaceRecognitionService
     }
 
     /**
+     * Apaga a biometria do funcionário: remove o rosto da collection do
+     * Rekognition e a foto de referência do S3.
+     */
+    public function removeFace(User $employee): void
+    {
+        if (empty($employee->rekognition_face_id)) {
+            return;
+        }
+
+        $this->rekognition->deleteFaces([
+            'CollectionId' => config('aws.rekognition_collection_id'),
+            'FaceIds'      => [$employee->rekognition_face_id],
+        ]);
+
+        $this->s3Service->delete("faces/{$employee->id}.jpg");
+
+        $employee->update(['rekognition_face_id' => null]);
+    }
+
+    /**
      * Re-indexa a foto já existente no S3 (faces/{id}.jpg) na collection do Rekognition.
      * Útil ao migrar de região sem precisar re-upload.
      *

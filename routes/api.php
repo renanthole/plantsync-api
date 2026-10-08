@@ -38,6 +38,8 @@ Route::prefix('v1')->group(function () {
             Route::post('change-password', [AuthController::class, 'changePassword']);
             Route::post('fcm-token', [AuthController::class, 'saveFcmToken']);
             Route::delete('fcm-token', [AuthController::class, 'removeFcmToken']);
+            Route::post('account-deletion', [AuthController::class, 'requestAccountDeletion'])
+                ->middleware('throttle:3,1');
         });
     });
 

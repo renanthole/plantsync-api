@@ -27,4 +27,5 @@ enum NotificationType: string
     case TransferRejected       = 'transfer_rejected';
     case TransferExpired        = 'transfer_expired';
     case TransferCancelled      = 'transfer_cancelled';
+    case AccountDeletionRequested = 'account_deletion_requested';
 }

@@ -19,6 +19,7 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 
 class UserController extends Controller
 {
@@ -122,6 +123,16 @@ class UserController extends Controller
 
         if (! $user) {
             return $this->error('User not found', 404);
+        }
+
+        // Biometria é dado sensível: não sobrevive à exclusão da conta.
+        try {
+            $this->faceRecognitionService->removeFace($user);
+        } catch (\Throwable $e) {
+            Log::warning('[UserController] falha ao remover biometria na exclusão', [
+                'user_id' => $user->id,
+                'error'   => $e->getMessage(),
+            ]);
         }
 
         $this->userRepository->delete($user);

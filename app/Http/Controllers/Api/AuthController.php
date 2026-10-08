@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Users\RequestAccountDeletionAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
@@ -60,6 +61,17 @@ class AuthController extends Controller
         $request->user()->update(['fcm_token' => null]);
 
         return response()->json(['message' => 'Success']);
+    }
+
+    /**
+     * O usuário pede a exclusão da própria conta pelo app. A sessão é
+     * encerrada e a conta desativada na hora.
+     */
+    public function requestAccountDeletion(Request $request, RequestAccountDeletionAction $action): JsonResponse
+    {
+        $action->execute($request->user());
+
+        return $this->success(null, 'Account deletion requested successfully');
     }
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse

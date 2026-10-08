@@ -33,6 +33,7 @@ class UserResource extends JsonResource
             'tutorial_seen'       => (bool) $this->tutorial_seen,
             'avatar_url'          => $this->avatar_url,
             'has_face'            => ! empty($this->rekognition_face_id),
+            'deletion_requested_at' => $this->when($canSeePrivate, fn () => $this->deletion_requested_at?->toIso8601String()),
             'created_at'          => $this->created_at?->toIso8601String(),
             'updated_at'          => $this->updated_at?->toIso8601String(),
         ];
