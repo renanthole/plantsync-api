@@ -18,6 +18,8 @@ class Handover extends Model
         'from_collaborator_id',
         'to_collaborator_id',
         'sector',
+        'general_notes',
+        'submitted_at',
         'received_at',
         'ai_summary',
     ];
@@ -25,7 +27,8 @@ class Handover extends Model
     protected function casts(): array
     {
         return [
-            'received_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'received_at'  => 'datetime',
         ];
     }
 

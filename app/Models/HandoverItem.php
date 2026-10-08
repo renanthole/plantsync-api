@@ -19,6 +19,8 @@ class HandoverItem extends Model
         'priority',
         'title',
         'description',
+        'patient_name',
+        'bed',
         'is_resolved',
     ];
 

@@ -17,6 +17,8 @@ class HandoverResource extends JsonResource
             'from_collaborator'    => $this->whenLoaded('fromCollaborator', fn () => new UserResource($this->fromCollaborator)),
             'to_collaborator'      => $this->whenLoaded('toCollaborator', fn () => new UserResource($this->toCollaborator)),
             'sector'               => $this->sector,
+            'general_notes'        => $this->general_notes,
+            'submitted_at'         => $this->submitted_at?->toIso8601String(),
             'received_at'          => $this->received_at?->toIso8601String(),
             'ai_summary'           => $this->ai_summary,
             'items'                => HandoverItemResource::collection($this->whenLoaded('items')),

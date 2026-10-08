@@ -16,6 +16,8 @@ class HandoverItemResource extends JsonResource
             'priority'    => $this->priority?->value,
             'title'       => $this->title,
             'description' => $this->description,
+            'patient_name' => $this->patient_name,
+            'bed'         => $this->bed,
             'is_resolved' => $this->is_resolved,
             'created_at'  => $this->created_at?->toIso8601String(),
         ];

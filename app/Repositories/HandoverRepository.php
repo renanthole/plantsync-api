@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Contracts\Repositories\HandoverRepositoryInterface;
 use App\Models\Handover;
+use App\Models\ShiftAssignment;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class HandoverRepository implements HandoverRepositoryInterface
@@ -18,6 +19,20 @@ class HandoverRepository implements HandoverRepositoryInterface
 
         if (isset($filters['from_collaborator_id'])) {
             $query->where('from_collaborator_id', $filters['from_collaborator_id']);
+        }
+
+        if (isset($filters['visible_to'])) {
+            $userId = $filters['visible_to'];
+            $query->where(function ($visible) use ($userId) {
+                $visible->where('from_collaborator_id', $userId)
+                    ->orWhere(function ($sameSector) use ($userId) {
+                        $sameSector->whereNotNull('submitted_at')
+                            ->whereHas('shift', fn ($shift) => $shift->whereIn(
+                                'sector_id',
+                                ShiftAssignment::where('collaborator_id', $userId)->select('sector_id'),
+                            ));
+                    });
+            });
         }
 
         if (isset($filters['shift_id'])) {
