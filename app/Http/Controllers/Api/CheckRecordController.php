@@ -64,8 +64,18 @@ class CheckRecordController extends Controller
         return $this->created(new CheckRecordResource($record), 'Check record processed successfully');
     }
 
-    public function byShift(string $shiftId): JsonResponse
+    public function byShift(Request $request, string $shiftId): JsonResponse
     {
+        $shift = $this->shiftRepository->findById($shiftId);
+
+        if (! $shift) {
+            return $this->error('Shift not found', 404);
+        }
+
+        if (! $request->user()->isAdmin() && $shift->collaborator_id !== $request->user()->id) {
+            return $this->error('Forbidden.', 403);
+        }
+
         $records = $this->checkRecordRepository->forShift($shiftId);
 
         return $this->success(CheckRecordResource::collection($records));

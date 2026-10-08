@@ -119,6 +119,10 @@ class ShiftController extends Controller
 
     public function byCollaborator(Request $request, string $userId): JsonResponse
     {
+        if (! $request->user()->isAdmin() && (string) $request->user()->id !== $userId) {
+            return $this->error('Forbidden.', 403);
+        }
+
         $shifts = $this->shiftService->listForCollaborator(
             $userId,
             $request->only(['status', 'date_from', 'date_to']),

@@ -10,18 +10,24 @@ class UserResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        // Dados pessoais e financeiros só para o próprio usuário ou admin —
+        // o recurso também aparece aninhado (plantões, passagens, trocas) em
+        // respostas vistas por outros colaboradores.
+        $viewer = $request->user();
+        $canSeePrivate = $viewer && ($viewer->isAdmin() || (string) $viewer->id === (string) $this->id);
+
         return [
             'id'                  => $this->id,
             'name'                => $this->name,
             'email'               => $this->email,
-            'phone'               => $this->phone,
-            'document'            => $this->document,
+            'phone'               => $this->when($canSeePrivate, $this->phone),
+            'document'            => $this->when($canSeePrivate, $this->document),
             'role'                => $this->role?->value,
             'contract_type'       => $this->contract_type?->value,
             'specialty'           => $this->specialty?->value,
             // Valores vigentes hoje, por faixa: weekday_day, weekday_night, weekend.
-            'rates'               => app(ProfessionalRateService::class)->ratesFor($this->resource),
-            'registration_number' => $this->registration_number,
+            'rates'               => $this->when($canSeePrivate, fn () => app(ProfessionalRateService::class)->ratesFor($this->resource)),
+            'registration_number' => $this->when($canSeePrivate, $this->registration_number),
             'is_active'           => $this->is_active,
             'reset_password'      => $this->reset_password,
             'tutorial_seen'       => (bool) $this->tutorial_seen,

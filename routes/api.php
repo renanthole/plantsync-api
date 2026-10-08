@@ -52,13 +52,13 @@ Route::prefix('v1')->group(function () {
             Route::put('users/{id}', [UserController::class, 'update']);
             Route::delete('users/{id}', [UserController::class, 'destroy']);
         });
-        Route::get('users/{id}', [UserController::class, 'show']);
         Route::middleware('self_or_admin')->group(function () {
+            Route::get('users/{id}', [UserController::class, 'show']);
             Route::patch('users/{id}/complete-profile', [UserController::class, 'completeProfile']);
+            Route::patch('users/{id}/tutorial-seen', [UserController::class, 'markTutorialSeen']);
             Route::post('users/{id}/face', [UserController::class, 'enrollFace']);
             Route::post('users/{id}/verify-face', [UserController::class, 'verifyFace']);
         });
-        Route::patch('users/{id}/tutorial-seen', [UserController::class, 'markTutorialSeen']);
 
         // Valores de plantão por faixa
         Route::middleware('admin')->group(function () {
