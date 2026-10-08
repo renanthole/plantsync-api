@@ -16,7 +16,7 @@
         <li><strong>Localização:</strong> as coordenadas do aparelho no momento do check-in e do check-out. O app não acompanha a sua localização em segundo plano.</li>
         <li><strong>Escalas e ponto:</strong> plantões, horários de entrada e saída, justificativas, indisponibilidades e trocas de plantão.</li>
         <li><strong>Passagens de plantão:</strong> as informações que você registra para a equipe seguinte, que podem incluir nome e leito de pacientes e dados clínicos.</li>
-        <li><strong>Dados técnicos:</strong> identificador para notificações push, endereço IP e modelo do aparelho no login.</li>
+        <li><strong>Dados técnicos:</strong> identificador para notificações push, endereço IP e modelo do aparelho no login, e relatórios de falhas do app (dados do erro e do aparelho, sem nome, e-mail ou CPF), usados para corrigir problemas.</li>
     </ul>
 
     <h2>3. Para que usamos os dados e com qual base legal</h2>
@@ -33,7 +33,7 @@
     <p>Usamos prestadores de serviço que tratam os dados em nosso nome, sob contrato:</p>
     <ul>
         <li><strong>Amazon Web Services (AWS)</strong> — hospedagem, armazenamento da foto de referência e reconhecimento facial (Amazon Rekognition).</li>
-        <li><strong>Google Firebase</strong> — envio de notificações push.</li>
+        <li><strong>Google Firebase</strong> — envio de notificações push e relatórios de falhas do app (Firebase Crashlytics).</li>
         <li><strong>OpenAI</strong> — somente quando você toca em "Reformular com IA" numa passagem de plantão. Nesse caso, apenas o texto do item é enviado para ser reescrito; nome e leito do paciente não são enviados. O app pede a sua autorização antes do primeiro uso.</li>
     </ul>
     <p>Alguns desses prestadores processam dados fora do Brasil. Essas transferências seguem o art. 33 da LGPD, com cláusulas contratuais que garantem um nível de proteção adequado.</p>
