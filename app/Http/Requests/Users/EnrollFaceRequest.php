@@ -15,6 +15,8 @@ class EnrollFaceRequest extends FormRequest
     {
         return [
             'face' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            // LGPD art. 11, I: consentimento específico e destacado do titular.
+            'biometric_consent' => ['accepted'],
         ];
     }
 }

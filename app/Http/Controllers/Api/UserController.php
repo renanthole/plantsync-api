@@ -152,6 +152,8 @@ class UserController extends Controller
 
         $this->faceRecognitionService->registerFace($user, $request->file('face'));
 
+        $user->update(['biometric_consent_at' => now()]);
+
         return $this->success(new UserResource($user->fresh()), 'Face enrolled successfully');
     }
 

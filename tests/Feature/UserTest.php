@@ -122,7 +122,7 @@ class UserTest extends TestCase
         $file = UploadedFile::fake()->image('face.jpg');
 
         $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file])
+            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file, 'biometric_consent' => true])
             ->assertOk()
             ->assertJsonStructure(['data' => ['id', 'has_face']]);
     }
@@ -137,7 +137,7 @@ class UserTest extends TestCase
         $file = UploadedFile::fake()->image('face.jpg');
 
         $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson("/api/v1/users/{$other->id}/face", ['face' => $file])
+            ->postJson("/api/v1/users/{$other->id}/face", ['face' => $file, 'biometric_consent' => true])
             ->assertForbidden();
     }
 
@@ -153,7 +153,7 @@ class UserTest extends TestCase
         $file = UploadedFile::fake()->image('face.jpg');
 
         $this->withHeader('Authorization', "Bearer {$adminToken}")
-            ->postJson("/api/v1/users/{$target->id}/face", ['face' => $file])
+            ->postJson("/api/v1/users/{$target->id}/face", ['face' => $file, 'biometric_consent' => true])
             ->assertOk()
             ->assertJsonStructure(['data' => ['id', 'has_face']]);
     }
@@ -165,7 +165,7 @@ class UserTest extends TestCase
         $file = UploadedFile::fake()->create('face.pdf', 100, 'application/pdf');
 
         $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file])
+            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file, 'biometric_consent' => true])
             ->assertUnprocessable();
     }
 
@@ -181,7 +181,7 @@ class UserTest extends TestCase
         $file = UploadedFile::fake()->image('blank.jpg');
 
         $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file])
+            ->postJson("/api/v1/users/{$user->id}/face", ['face' => $file, 'biometric_consent' => true])
             ->assertUnprocessable();
     }
 }

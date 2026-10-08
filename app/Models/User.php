@@ -37,6 +37,8 @@ class User extends Authenticatable
         'avatar_url',
         'face_embedding',
         'rekognition_face_id',
+        'biometric_consent_at',
+        'deletion_requested_at',
         'fcm_token',
     ];
 
@@ -54,6 +56,8 @@ class User extends Authenticatable
             'reset_password'  => 'boolean',
             'tutorial_seen'  => 'boolean',
             'face_embedding' => 'array',
+            'biometric_consent_at'  => 'datetime',
+            'deletion_requested_at' => 'datetime',
             'role'          => UserRole::class,
             'contract_type' => ContractType::class,
             'specialty'     => Specialty::class,
