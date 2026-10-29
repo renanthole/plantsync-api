@@ -78,6 +78,17 @@ class NotificationTest extends TestCase
         $this->assertSame('aparelho-compartilhado', $current->fresh()->fcm_token);
     }
 
+    public function test_logout_releases_the_device_token(): void
+    {
+        $user = User::factory()->create(['fcm_token' => 'aparelho-compartilhado']);
+
+        $this->withHeader('Authorization', 'Bearer ' . $user->createToken('t')->plainTextToken)
+            ->postJson('/api/v1/auth/logout')
+            ->assertOk();
+
+        $this->assertNull($user->fresh()->fcm_token);
+    }
+
     public function test_push_diagnostic_command_reports_missing_token(): void
     {
         $user = User::factory()->create(['fcm_token' => null]);

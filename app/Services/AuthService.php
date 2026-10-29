@@ -50,6 +50,10 @@ class AuthService
 
     public function logout(User $user): void
     {
+        // O aparelho deixa de receber os pushes desta conta: sem isso, quem
+        // entrar depois no mesmo aparelho veria notificações alheias.
+        $user->update(['fcm_token' => null]);
+
         $user->currentAccessToken()->delete();
     }
 

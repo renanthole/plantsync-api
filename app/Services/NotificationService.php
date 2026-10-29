@@ -87,6 +87,7 @@ class NotificationService implements NotificationServiceInterface
                             'body'            => $data['message'],
                             'type'            => $type->value,
                             'notification_id' => $notificationId,
+                            'user_id'         => (string) $user->id,
                         ],
                         'android' => [
                             'priority'     => 'high',
