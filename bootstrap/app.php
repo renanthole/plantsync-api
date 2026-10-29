@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Illuminate\Validation\ValidationException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'message' => 'Unprocessable Entity',
+                    'message' => $e->validator->errors()->first() ?: 'Unprocessable Entity',
                     'errors'  => $e->errors(),
                 ], 422);
             }

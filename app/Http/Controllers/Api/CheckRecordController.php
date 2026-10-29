@@ -117,7 +117,7 @@ class CheckRecordController extends Controller
     /**
      * O próprio colaborador lança o ponto (check-in e/ou check-out) de um
      * plantão encerrado em que esqueceu de registrar, com justificativa —
-     * até 48h após o fim e sem passar da virada do mês em que o plantão termina.
+     * a qualquer momento do mês vigente, sem passar da virada do mês em que o plantão termina.
      */
     public function retroactiveAttendance(string $id, StoreRetroactiveAttendanceRequest $request): JsonResponse
     {

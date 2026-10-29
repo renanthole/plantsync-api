@@ -43,7 +43,7 @@ class RetroactiveAttendanceTest extends TestCase
             ->postJson("/api/v1/shifts/{$shift->id}/retroactive-attendance", $body);
     }
 
-    public function test_collaborator_registers_check_in_and_check_out_within_48h(): void
+    public function test_collaborator_registers_check_in_and_check_out_retroactively(): void
     {
         $shift = $this->shift();
         $this->travelTo(Carbon::parse('2026-09-21 10:00:00'));
@@ -95,19 +95,21 @@ class RetroactiveAttendanceTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('justification');
     }
 
-    public function test_rejected_after_48h_from_shift_end(): void
+    public function test_can_be_registered_weeks_after_shift_end_within_the_same_month(): void
     {
-        $shift = $this->shift();
-        $this->travelTo(Carbon::parse('2026-09-22 19:01:00'));
+        $shift = $this->shift('2026-09-02');
+        $this->travelTo(Carbon::parse('2026-09-28 10:00:00'));
 
         $this->submit($shift, [
             'justification' => 'Esqueci de registrar.',
-            'check_in_at'   => '2026-09-20 07:00:00',
-            'check_out_at'  => '2026-09-20 19:00:00',
-        ])->assertUnprocessable()->assertJsonValidationErrors('shift_id');
+            'check_in_at'   => '2026-09-02 07:00:00',
+            'check_out_at'  => '2026-09-02 19:00:00',
+        ])->assertCreated();
+
+        $this->assertSame(2, ShiftCheckRecord::where('shift_id', $shift->id)->count());
     }
 
-    public function test_rejected_when_month_has_turned_even_within_48h(): void
+    public function test_rejected_when_month_has_turned(): void
     {
         $shift = $this->shift('2026-09-30');
         $this->travelTo(Carbon::parse('2026-10-01 08:00:00'));

@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * justificativa obrigatória.
  *
  * Regras:
- * - só depois do fim do plantão e até [WINDOW_HOURS] horas depois dele;
+ * - só depois do fim do plantão, a qualquer momento enquanto o mês em que ele termina estiver vigente;
  * - nunca depois da virada do mês em que o plantão termina (competência já fechada);
  *   um plantão iniciado no último dia do mês e encerrado no seguinte ainda pode ser lançado
  *   no mês seguinte, pois o ponto dele vale para o mês em que começou;
@@ -29,8 +29,6 @@ use Illuminate\Validation\ValidationException;
  */
 class ProcessRetroactiveAttendanceAction
 {
-    public const WINDOW_HOURS = 48;
-
     /** Folga aceita ao redor do horário planejado para os horários informados. */
     private const TIME_MARGIN_HOURS = 12;
 
@@ -106,12 +104,6 @@ class ProcessRetroactiveAttendanceAction
         if ($now->lt($end)) {
             throw ValidationException::withMessages([
                 'shift_id' => ['O plantão ainda não terminou. Registre o ponto normalmente.'],
-            ]);
-        }
-
-        if ($now->gt($end->copy()->addHours(self::WINDOW_HOURS))) {
-            throw ValidationException::withMessages([
-                'shift_id' => ['O prazo para lançamento retroativo ('.self::WINDOW_HOURS.'h após o fim do plantão) já terminou.'],
             ]);
         }
 
