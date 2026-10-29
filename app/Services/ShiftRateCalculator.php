@@ -166,6 +166,30 @@ class ShiftRateCalculator
     }
 
     /**
+     * Localiza um trecho (horário de início e fim) dentro do intervalo do plantão. O
+     * horário é resolvido como a primeira ocorrência a partir do início do plantão, o que
+     * dispensa a data mesmo quando o trecho está depois da meia-noite.
+     *
+     * @return array{0: Carbon, 1: Carbon}|null null quando o trecho não cabe no plantão
+     */
+    public static function resolveSubInterval(CarbonInterface $shiftStart, CarbonInterface $shiftEnd, string $startTime, string $endTime): ?array
+    {
+        $from = Carbon::parse("{$shiftStart->toDateString()} {$startTime}");
+
+        if ($from->lessThan($shiftStart)) {
+            $from->addDay();
+        }
+
+        $to = Carbon::parse("{$from->toDateString()} {$endTime}");
+
+        if ($to->lessThanOrEqualTo($from)) {
+            $to->addDay();
+        }
+
+        return $from->lessThan($shiftEnd) && $to->lessThanOrEqualTo($shiftEnd) ? [$from, $to] : null;
+    }
+
+    /**
      * Próxima transição de faixa após o instante informado: 06:00 do mesmo dia
      * (se ainda for madrugada) ou a virada para o dia seguinte.
      */

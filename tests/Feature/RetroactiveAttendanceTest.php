@@ -121,6 +121,20 @@ class RetroactiveAttendanceTest extends TestCase
         $this->assertSame(0, ShiftCheckRecord::where('shift_id', $shift->id)->count());
     }
 
+    public function test_shift_started_on_the_last_day_can_be_registered_after_the_month_turns(): void
+    {
+        $shift = $this->shift('2026-09-30', '22:00', '10:00');
+        $this->travelTo(Carbon::parse('2026-10-01 11:00:00'));
+
+        $this->submit($shift, [
+            'justification' => 'Esqueci de registrar.',
+            'check_in_at'   => '2026-09-30 22:00:00',
+            'check_out_at'  => '2026-10-01 10:00:00',
+        ])->assertCreated();
+
+        $this->assertSame(2, ShiftCheckRecord::where('shift_id', $shift->id)->count());
+    }
+
     public function test_rejected_before_shift_ends(): void
     {
         $shift = $this->shift();

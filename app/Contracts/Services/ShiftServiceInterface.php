@@ -24,6 +24,13 @@ interface ShiftServiceInterface
      */
     public function reassign(ShiftAssignment $shift, User $collaborator): ShiftAssignment;
 
+    /**
+     * Separa o trecho [$startTime, $endTime] do plantão num plantão próprio do
+     * mesmo profissional e o devolve; o restante continua no plantão original.
+     * Trecho que cobre o plantão inteiro devolve o próprio plantão.
+     */
+    public function splitOut(ShiftAssignment $shift, string $startTime, string $endTime): ShiftAssignment;
+
     public function calculateValue(ShiftAssignment $shift): float;
 
     public function previewValue(array $data): ShiftValueBreakdown;

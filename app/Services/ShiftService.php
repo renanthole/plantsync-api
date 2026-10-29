@@ -11,6 +11,8 @@ use App\Enums\UnavailabilityStatus;
 use App\Models\ShiftAssignment;
 use App\Models\User;
 use App\Support\UnavailabilityIntervals;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Collection;
 
@@ -99,6 +101,86 @@ class ShiftService implements ShiftServiceInterface
             'end_time'       => $shift->end_time,
             'value_per_hour' => $shift->value_per_hour,
         ]));
+    }
+
+    /**
+     * Separa do plantão o trecho [$startTime, $endTime] num plantão próprio do mesmo
+     * profissional e devolve esse plantão. O que sobra antes e/ou depois do trecho
+     * continua com o profissional, cada parte com o rateio refeito. Se o trecho cobre o
+     * plantão inteiro, devolve o próprio plantão.
+     *
+     * @throws ValidationException quando o trecho não cabe no plantão
+     */
+    public function splitOut(ShiftAssignment $shift, string $startTime, string $endTime): ShiftAssignment
+    {
+        $start = $shift->start_datetime;
+        $end   = $shift->end_datetime;
+
+        [$from, $to] = ShiftRateCalculator::resolveSubInterval($start, $end, $startTime, $endTime)
+            ?? throw ValidationException::withMessages([
+                'start_time' => ['O trecho informado está fora do horário do plantão.'],
+            ]);
+
+        if ($from->equalTo($start) && $to->equalTo($end)) {
+            return $shift;
+        }
+
+        $remainders = array_values(array_filter(
+            [[$start, $from], [$to, $end]],
+            fn (array $range) => $range[0]->lessThan($range[1]),
+        ));
+
+        return DB::transaction(function () use ($shift, $from, $to, $remainders) {
+            $chunk = $this->createPortion($shift, $from, $to);
+
+            [$first, $second] = [...$remainders, null];
+
+            $this->shiftRepository->update($shift, $this->withPortionPricing($shift, ...$first));
+
+            if ($second !== null) {
+                $this->createPortion($shift, ...$second);
+            }
+
+            return $chunk;
+        });
+    }
+
+    private function createPortion(ShiftAssignment $shift, Carbon $from, Carbon $to): ShiftAssignment
+    {
+        return $this->shiftRepository->create($this->withPortionPricing($shift, $from, $to, [
+            'collaborator_id'   => $shift->collaborator_id,
+            'collaborator_name' => $shift->collaborator_name,
+            'sector_id'         => $shift->sector_id,
+            'status'            => $shift->status->value,
+            'notes'             => $shift->notes,
+            'value_per_hour'    => $shift->value_per_hour,
+            'is_extra'          => $shift->is_extra,
+            'created_by'        => $shift->created_by,
+        ]));
+    }
+
+    /**
+     * Dados de data, horário e rateio de uma parte do plantão, precificada com o
+     * valor da hora (e o override, quando houver) do plantão original.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function withPortionPricing(ShiftAssignment $shift, Carbon $from, Carbon $to, array $attributes = []): array
+    {
+        $data = [
+            ...$attributes,
+            'date'       => $from->toDateString(),
+            'start_time' => $from->format('H:i'),
+            'end_time'   => $to->format('H:i'),
+        ];
+
+        return $this->withPricing($data, $shift->collaborator, [
+            'date'           => $data['date'],
+            'start_time'     => $data['start_time'],
+            'end_time'       => $data['end_time'],
+            'value_per_hour' => $shift->value_per_hour,
+        ]);
     }
 
     public function calculateValue(ShiftAssignment $shift): float

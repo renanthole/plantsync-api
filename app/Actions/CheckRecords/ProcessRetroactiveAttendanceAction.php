@@ -21,7 +21,9 @@ use Illuminate\Validation\ValidationException;
  *
  * Regras:
  * - só depois do fim do plantão e até [WINDOW_HOURS] horas depois dele;
- * - nunca depois da virada do mês do plantão (competência já fechada);
+ * - nunca depois da virada do mês em que o plantão termina (competência já fechada);
+ *   um plantão iniciado no último dia do mês e encerrado no seguinte ainda pode ser lançado
+ *   no mês seguinte, pois o ponto dele vale para o mês em que começou;
  * - se o check-in foi feito ao vivo, lança apenas o check-out;
  * - a divergência de duração segue a mesma regra do check-out ao vivo.
  */
@@ -113,7 +115,7 @@ class ProcessRetroactiveAttendanceAction
             ]);
         }
 
-        if (! $now->isSameMonth($shift->date)) {
+        if (! $now->isSameMonth($end)) {
             throw ValidationException::withMessages([
                 'shift_id' => ['Não é possível lançar ponto retroativo de um plantão de mês já encerrado.'],
             ]);

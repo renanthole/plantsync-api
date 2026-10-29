@@ -39,10 +39,11 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
 
     public function create(array $data, User $requester): ShiftTransferRequest
     {
-        $shift = $this->shiftRepository->findById($data['shift_id']);
+        $shift   = $this->shiftRepository->findById($data['shift_id']);
+        $portion = $this->portionOf($shift, $data['start_time'] ?? null, $data['end_time'] ?? null);
 
         if (filled($data['external_professional_name'] ?? null)) {
-            return $this->transferToExternal($shift, trim($data['external_professional_name']), $data['reason'] ?? null, $requester);
+            return $this->transferToExternal($shift, $portion, trim($data['external_professional_name']), $data['reason'] ?? null, $requester);
         }
 
         $toCollaborator = $this->userRepository->findById($data['to_collaborator_id']);
@@ -58,7 +59,7 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
             ]);
         }
 
-        if (! $this->isWithinAllowedWindow($shift)) {
+        if (! $this->isWithinAllowedWindow($portion)) {
             throw ValidationException::withMessages([
                 'shift_id' => [$this->windowMessage()],
             ]);
@@ -70,12 +71,13 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
             ]);
         }
 
-        $this->ensureTargetCanTake($shift, $toCollaborator);
+        $this->ensureTargetCanTake($portion, $toCollaborator);
 
         $transferRequest = $this->transferRequestRepository->create([
             'shift_id'             => $shift->id,
             'from_collaborator_id' => $requester->id,
             'to_collaborator_id'   => $toCollaborator->id,
+            ...$this->portionTimes($shift, $portion),
             'reason'               => $data['reason'] ?? null,
             'status'               => ShiftTransferStatus::Pending->value,
         ]);
@@ -89,9 +91,10 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
      * Troca para "Outros": o plantão é repassado a um profissional de fora da
      * equipe. Como ninguém no app pode aceitar, o efeito é imediato — o plantão
      * é cancelado (sai da escala e do pagamento do colaborador) guardando o
-     * nome de quem o cobriu, e a solicitação já nasce aceita.
+     * nome de quem o cobriu, e a solicitação já nasce aceita. Quando é só um
+     * trecho, ele vira um plantão cancelado à parte e o resto segue na escala.
      */
-    private function transferToExternal(ShiftAssignment $shift, string $externalName, ?string $reason, User $requester): ShiftTransferRequest
+    private function transferToExternal(ShiftAssignment $shift, ShiftAssignment $portion, string $externalName, ?string $reason, User $requester): ShiftTransferRequest
     {
         if (! in_array($shift->status, [ShiftStatus::Pending, ShiftStatus::Confirmed], true)) {
             throw ValidationException::withMessages([
@@ -99,7 +102,7 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
             ]);
         }
 
-        if (! $this->isWithinAllowedWindow($shift)) {
+        if (! $this->isWithinAllowedWindow($portion)) {
             throw ValidationException::withMessages([
                 'shift_id' => [$this->windowMessage()],
             ]);
@@ -111,17 +114,20 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
             ]);
         }
 
-        $transferRequest = DB::transaction(function () use ($shift, $externalName, $reason, $requester) {
-            $this->shiftRepository->update($shift, [
+        $transferRequest = DB::transaction(function () use ($shift, $portion, $externalName, $reason, $requester) {
+            $transferred = $this->separate($shift, $portion);
+
+            $this->shiftRepository->update($transferred, [
                 'status'                     => ShiftStatus::Cancelled->value,
                 'external_professional_name' => $externalName,
             ]);
 
             return $this->transferRequestRepository->create([
-                'shift_id'                   => $shift->id,
+                'shift_id'                   => $transferred->id,
                 'from_collaborator_id'       => $requester->id,
                 'to_collaborator_id'         => null,
                 'external_professional_name' => $externalName,
+                ...$this->portionTimes($shift, $portion),
                 'reason'                     => $reason,
                 'status'                     => ShiftTransferStatus::Accepted->value,
                 'responded_at'               => now(),
@@ -134,8 +140,9 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
         return $transferRequest;
     }
 
-    public function candidatesFor(ShiftAssignment $shift, User $requester): Collection
+    public function candidatesFor(ShiftAssignment $shift, User $requester, ?string $startTime = null, ?string $endTime = null): Collection
     {
+        $shift   = $this->portionOf($shift, $startTime, $endTime);
         $busyIds = $this->overlappingShifts($shift)->pluck('collaborator_id')->unique()->flip();
 
         return User::query()
@@ -241,9 +248,10 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
             ]);
         }
 
-        $shift = $transferRequest->shift;
+        $shift   = $transferRequest->shift;
+        $portion = $this->portionOfRequest($transferRequest);
 
-        if (! $this->isWithinAllowedWindow($shift)) {
+        if (! $this->isWithinAllowedWindow($portion)) {
             $expired = $this->transferRequestRepository->update($transferRequest, [
                 'status'       => ShiftTransferStatus::Expired->value,
                 'responded_at' => now(),
@@ -257,13 +265,16 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
         }
 
         // O destino pode ter recebido outro plantão no mesmo horário depois do pedido.
-        $this->ensureTargetCanTake($shift, $transferRequest->toCollaborator);
+        $this->ensureTargetCanTake($portion, $transferRequest->toCollaborator);
 
-        $transferRequest = DB::transaction(function () use ($transferRequest, $shift, $actor) {
+        $transferRequest = DB::transaction(function () use ($transferRequest, $shift, $portion, $actor) {
+            $transferred = $this->separate($shift, $portion);
+
             // Refaz o rateio com as faixas de quem recebe o plantão.
-            $this->shiftService->reassign($shift, $transferRequest->toCollaborator);
+            $this->shiftService->reassign($transferred, $transferRequest->toCollaborator);
 
             return $this->transferRequestRepository->update($transferRequest, [
+                'shift_id'     => $transferred->id,
                 'status'       => ShiftTransferStatus::Accepted->value,
                 'responded_at' => now(),
                 'decided_by'   => $actor->id,
@@ -339,7 +350,7 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
         $expiredCount = 0;
 
         foreach ($this->transferRequestRepository->findExpiredPending() as $transferRequest) {
-            if ($this->isWithinAllowedWindow($transferRequest->shift)) {
+            if ($this->isRequestWithinAllowedWindow($transferRequest)) {
                 continue;
             }
 
@@ -354,6 +365,78 @@ class ShiftTransferRequestService implements ShiftTransferRequestServiceInterfac
         }
 
         return $expiredCount;
+    }
+
+    /**
+     * Trecho do plantão a transferir. Sem horários (ou com o plantão inteiro) é o
+     * próprio plantão; senão, uma cópia não persistida cobrindo só o trecho, que
+     * serve às checagens de janela, conflito e valores.
+     *
+     * @throws ValidationException quando o trecho não cabe no plantão
+     */
+    private function portionOf(ShiftAssignment $shift, ?string $startTime, ?string $endTime): ShiftAssignment
+    {
+        if ($startTime === null || $endTime === null) {
+            return $shift;
+        }
+
+        $shiftStart = $shift->start_datetime;
+        $shiftEnd   = $shift->end_datetime;
+
+        [$from, $to] = ShiftRateCalculator::resolveSubInterval($shiftStart, $shiftEnd, $startTime, $endTime)
+            ?? throw ValidationException::withMessages([
+                'start_time' => ['O trecho informado está fora do horário do plantão.'],
+            ]);
+
+        if ($from->equalTo($shiftStart) && $to->equalTo($shiftEnd)) {
+            return $shift;
+        }
+
+        $portion             = $shift->replicate();
+        $portion->id         = $shift->id;
+        $portion->date       = $from->toDateString();
+        $portion->start_time = $from->format('H:i');
+        $portion->end_time   = $to->format('H:i');
+
+        return $portion;
+    }
+
+    private function portionOfRequest(ShiftTransferRequest $transferRequest): ShiftAssignment
+    {
+        return $this->portionOf($transferRequest->shift, $transferRequest->start_time, $transferRequest->end_time);
+    }
+
+    /**
+     * Horários do trecho para gravar na solicitação; vazio quando leva o plantão inteiro.
+     *
+     * @return array{start_time?: string, end_time?: string}
+     */
+    private function portionTimes(ShiftAssignment $shift, ShiftAssignment $portion): array
+    {
+        return $portion === $shift
+            ? []
+            : ['start_time' => $portion->start_time, 'end_time' => $portion->end_time];
+    }
+
+    /**
+     * O plantão a ser entregue: o próprio plantão ou, numa troca parcial, o novo
+     * plantão separado só com o trecho (o resto continua com o dono).
+     */
+    private function separate(ShiftAssignment $shift, ShiftAssignment $portion): ShiftAssignment
+    {
+        return $portion === $shift
+            ? $shift
+            : $this->shiftService->splitOut($shift, $portion->start_time, $portion->end_time);
+    }
+
+    /** Uma solicitação cujo trecho deixou de existir (plantão editado) não pode mais ser aceita. */
+    private function isRequestWithinAllowedWindow(ShiftTransferRequest $transferRequest): bool
+    {
+        try {
+            return $this->isWithinAllowedWindow($this->portionOfRequest($transferRequest));
+        } catch (ValidationException) {
+            return false;
+        }
     }
 
     private function isWithinAllowedWindow(ShiftAssignment $shift): bool

@@ -39,7 +39,11 @@ class ShiftTransferRequestController extends Controller
      */
     public function candidates(Request $request): JsonResponse
     {
-        $request->validate(['shift_id' => ['required', 'uuid']]);
+        $request->validate([
+            'shift_id'   => ['required', 'uuid'],
+            'start_time' => ['nullable', 'required_with:end_time', 'date_format:H:i'],
+            'end_time'   => ['nullable', 'required_with:start_time', 'date_format:H:i'],
+        ]);
 
         $shift = $this->shiftRepository->findById($request->input('shift_id'));
 
@@ -53,7 +57,12 @@ class ShiftTransferRequestController extends Controller
 
         $owner = $shift->collaborator ?? $request->user();
 
-        return $this->success($this->transferRequestService->candidatesFor($shift, $owner));
+        return $this->success($this->transferRequestService->candidatesFor(
+            $shift,
+            $owner,
+            $request->input('start_time'),
+            $request->input('end_time'),
+        ));
     }
 
     public function store(StoreShiftTransferRequestRequest $request): JsonResponse

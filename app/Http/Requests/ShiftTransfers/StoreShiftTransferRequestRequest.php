@@ -19,6 +19,9 @@ class StoreShiftTransferRequestRequest extends FormRequest
             // profissional externo identificado apenas pelo nome.
             'to_collaborator_id'         => ['nullable', 'required_without:external_professional_name', 'prohibits:external_professional_name', 'uuid', 'exists:users,id'],
             'external_professional_name' => ['nullable', 'required_without:to_collaborator_id', 'string', 'min:3', 'max:150'],
+            // Trecho do plantão a transferir; sem horários, vale o plantão inteiro.
+            'start_time'                 => ['nullable', 'required_with:end_time', 'date_format:H:i'],
+            'end_time'                   => ['nullable', 'required_with:start_time', 'date_format:H:i'],
             'reason'                     => ['nullable', 'string'],
         ];
     }

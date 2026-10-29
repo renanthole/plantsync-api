@@ -108,6 +108,34 @@ class PanelReportTest extends TestCase
             ]);
     }
 
+    public function test_shift_started_on_the_last_day_counts_in_full_for_the_month_it_started(): void
+    {
+        $this->travelTo('2026-11-05 12:00:00');
+        $headers = $this->adminHeaders();
+
+        $ana = User::factory()->withRates(60, 80, 90)->create();
+        $icu = Sector::factory()->create();
+
+        // Sábado 31/10 22:00 → domingo 01/11 10:00: 12h, todas contadas em outubro.
+        $shift = $this->shiftFor($ana, $icu, '2026-10-31', '22:00', '10:00');
+        $this->registerAttendance($shift, '2026-10-31 22:00:00', '2026-11-01 10:00:00');
+
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/panel/reports/overview?date_from=2026-10-01&date_to=2026-10-31')
+            ->assertOk()
+            ->assertJsonPath('data.totals.shifts', 1)
+            ->assertJsonPath('data.totals.scheduled_hours', 12)
+            ->assertJsonPath('data.totals.worked_hours', 12)
+            ->assertJsonPath('data.totals.total_value', 1080);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/panel/reports/overview?date_from=2026-11-01&date_to=2026-11-30')
+            ->assertOk()
+            ->assertJsonPath('data.totals.shifts', 0)
+            ->assertJsonPath('data.totals.scheduled_hours', 0)
+            ->assertJsonPath('data.totals.total_value', 0);
+    }
+
     public function test_overview_highlights_shifts_transferred_to_external_professionals(): void
     {
         $this->travelTo('2026-09-10 12:00:00');

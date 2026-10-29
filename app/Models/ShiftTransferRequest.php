@@ -17,6 +17,8 @@ class ShiftTransferRequest extends Model
         'from_collaborator_id',
         'to_collaborator_id',
         'external_professional_name',
+        'start_time',
+        'end_time',
         'reason',
         'status',
         'decision_note',
@@ -66,6 +68,14 @@ class ShiftTransferRequest extends Model
     public function recipientName(): ?string
     {
         return $this->toCollaborator?->name ?? $this->external_professional_name;
+    }
+
+    /**
+     * Transferência de um trecho do plantão (e não do plantão inteiro).
+     */
+    public function isPartial(): bool
+    {
+        return $this->start_time !== null && $this->end_time !== null;
     }
 
     public function isPending(): bool
