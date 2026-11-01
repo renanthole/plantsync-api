@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CheckType;
 use App\Enums\FaceVerificationStatus;
 use App\Enums\ShiftStatus;
 use App\Models\Sector;
 use App\Models\ShiftAssignment;
+use App\Models\ShiftCheckRecord;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -106,5 +108,63 @@ class ManualAttendanceTest extends TestCase
                 'notes' => 'Plantão já concluído.',
             ])
             ->assertUnprocessable();
+    }
+
+    public function test_manual_attendance_registers_only_missing_check_out_keeping_existing_check_in(): void
+    {
+        [$admin, $headers] = $this->adminWithHeaders();
+        $shift = $this->retroactiveShift();
+        $checkIn = ShiftCheckRecord::factory()->create([
+            'shift_id' => $shift->id,
+            'collaborator_id' => $shift->collaborator_id,
+            'checked_at' => '2026-07-01 06:10:00',
+        ]);
+
+        $this->withHeaders($headers)
+            ->postJson("/api/v1/shifts/{$shift->id}/manual-attendance", [
+                'notes' => 'Colaborador esqueceu de registrar a saída.',
+                'check_out_at' => '2026-07-01 18:00:00',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.check_in.id', $checkIn->id)
+            ->assertJsonPath('data.check_out.registered_by', $admin->id);
+
+        $this->assertSame(1, ShiftCheckRecord::where('shift_id', $shift->id)->where('type', CheckType::CheckIn->value)->count());
+        $this->assertSame(1, ShiftCheckRecord::where('shift_id', $shift->id)->where('type', CheckType::CheckOut->value)->count());
+        $this->assertSame(ShiftStatus::Completed, $shift->fresh()->status);
+    }
+
+    public function test_manual_check_out_must_be_after_existing_check_in(): void
+    {
+        [, $headers] = $this->adminWithHeaders();
+        $shift = $this->retroactiveShift();
+        ShiftCheckRecord::factory()->create([
+            'shift_id' => $shift->id,
+            'collaborator_id' => $shift->collaborator_id,
+            'checked_at' => '2026-07-01 06:10:00',
+        ]);
+
+        $this->withHeaders($headers)
+            ->postJson("/api/v1/shifts/{$shift->id}/manual-attendance", [
+                'notes' => 'Horário de saída inválido.',
+                'check_out_at' => '2026-07-01 06:00:00',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('check_out_at');
+
+        $this->assertSame(1, ShiftCheckRecord::where('shift_id', $shift->id)->count());
+    }
+
+    public function test_manual_attendance_fails_when_check_in_and_check_out_already_exist(): void
+    {
+        [, $headers] = $this->adminWithHeaders();
+        $shift = $this->retroactiveShift();
+        ShiftCheckRecord::factory()->create(['shift_id' => $shift->id, 'collaborator_id' => $shift->collaborator_id]);
+        ShiftCheckRecord::factory()->checkout()->create(['shift_id' => $shift->id, 'collaborator_id' => $shift->collaborator_id]);
+
+        $this->withHeaders($headers)
+            ->postJson("/api/v1/shifts/{$shift->id}/manual-attendance", ['notes' => 'Já registrado antes.'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('shift_id');
     }
 }
