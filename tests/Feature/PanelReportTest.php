@@ -24,17 +24,17 @@ class PanelReportTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        return ['Authorization' => 'Bearer ' . $admin->createToken('test')->plainTextToken];
+        return ['Authorization' => 'Bearer '.$admin->createToken('test')->plainTextToken];
     }
 
     private function shiftFor(User $collaborator, Sector $sector, string $date, string $startTime, string $endTime, array $attributes = []): ShiftAssignment
     {
         return ShiftAssignment::factory()->create([
             'collaborator_id' => $collaborator->id,
-            'sector_id'       => $sector->id,
-            'date'            => $date,
-            'start_time'      => $startTime,
-            'end_time'        => $endTime,
+            'sector_id' => $sector->id,
+            'date' => $date,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
             ...$attributes,
         ]);
     }
@@ -44,9 +44,9 @@ class PanelReportTest extends TestCase
         foreach ([CheckType::CheckIn->value => $checkInAt, CheckType::CheckOut->value => $checkOutAt] as $type => $checkedAt) {
             $shift->checkRecords()->create([
                 'collaborator_id' => $shift->collaborator_id,
-                'type'            => $type,
-                'checked_at'      => $checkedAt,
-                'face_status'     => FaceVerificationStatus::Verified,
+                'type' => $type,
+                'checked_at' => $checkedAt,
+                'face_status' => FaceVerificationStatus::Verified,
             ]);
         }
     }
@@ -56,10 +56,10 @@ class PanelReportTest extends TestCase
         $this->travelTo('2026-09-10 12:00:00');
         $headers = $this->adminHeaders();
 
-        $ana   = User::factory()->withRates(60, 80, 90)->create();
+        $ana = User::factory()->withRates(60, 80, 90)->create();
         $bruno = User::factory()->withRates(50, 70, 100)->create();
-        $icu   = Sector::factory()->create(['name' => 'UTI Adulto']);
-        $er    = Sector::factory()->create(['name' => 'Pronto Atendimento']);
+        $icu = Sector::factory()->create(['name' => 'UTI Adulto']);
+        $er = Sector::factory()->create(['name' => 'Pronto Atendimento']);
 
         // Segunda 06:00-18:00: 12h diurnas x 60 = 720; ponto de 12h30.
         $worked = $this->shiftFor($ana, $icu, '2026-08-03', '06:00', '18:00');
@@ -80,24 +80,24 @@ class PanelReportTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.period', ['date_from' => '2026-08-01', 'date_to' => '2026-08-31'])
             ->assertJsonPath('data.totals', [
-                'shifts'                 => 3,
-                'completed_shifts'       => 1,
-                'absences'               => 2,
-                'extra_shifts'           => 1,
-                'cancelled_shifts'       => 1,
-                'professionals'          => 2,
-                'scheduled_hours'        => 24,
-                'worked_hours'           => 12.5,
-                'total_value'            => 1560,
-                'realized_value'         => 720,
-                'absent_value'           => 840,
-                'open_value'             => 0,
+                'shifts' => 3,
+                'completed_shifts' => 1,
+                'absences' => 2,
+                'extra_shifts' => 1,
+                'cancelled_shifts' => 1,
+                'professionals' => 2,
+                'scheduled_hours' => 24,
+                'worked_hours' => 12.5,
+                'total_value' => 1560,
+                'realized_value' => 750,
+                'absent_value' => 840,
+                'open_value' => 0,
                 'average_value_per_hour' => 65,
-                'missing_check_outs'     => 0,
-                'late_shifts'            => 0,
-                'late_minutes'           => 0,
-                'external_transfers'     => 0,
-                'external_hours'         => 0,
+                'missing_check_outs' => 0,
+                'late_shifts' => 0,
+                'late_minutes' => 0,
+                'external_transfers' => 0,
+                'external_hours' => 0,
             ])
             ->assertJsonPath('data.by_professional.0.collaborator_id', $ana->id)
             ->assertJsonPath('data.by_professional.0.shifts', 2)
@@ -147,21 +147,21 @@ class PanelReportTest extends TestCase
         $this->travelTo('2026-09-10 12:00:00');
         $headers = $this->adminHeaders();
 
-        $ana    = User::factory()->withRates(60, 80, 90)->create();
+        $ana = User::factory()->withRates(60, 80, 90)->create();
         $sector = Sector::factory()->create(['name' => 'UTI Adulto']);
 
         $this->shiftFor($ana, $sector, '2026-08-03', '06:00', '18:00');
         $external = $this->shiftFor($ana, $sector, '2026-08-04', '07:00', '13:00', [
-            'status'                     => ShiftStatus::Cancelled,
+            'status' => ShiftStatus::Cancelled,
             'external_professional_name' => 'Maria Souza',
         ]);
         ShiftTransferRequest::create([
-            'shift_id'                   => $external->id,
-            'from_collaborator_id'       => $ana->id,
+            'shift_id' => $external->id,
+            'from_collaborator_id' => $ana->id,
             'external_professional_name' => 'Maria Souza',
-            'reason'                     => 'Viagem.',
-            'status'                     => ShiftTransferStatus::Accepted,
-            'responded_at'               => '2026-08-01 10:00:00',
+            'reason' => 'Viagem.',
+            'status' => ShiftTransferStatus::Accepted,
+            'responded_at' => '2026-08-01 10:00:00',
         ]);
         // Cancelado sem repasse: não é listado como troca para externo.
         $this->shiftFor($ana, $sector, '2026-08-05', '06:00', '12:00', ['status' => ShiftStatus::Cancelled]);
@@ -176,18 +176,18 @@ class PanelReportTest extends TestCase
             ->assertJsonPath('data.by_professional.0.external_transfers', 1)
             ->assertJsonCount(1, 'data.external_transfers')
             ->assertJsonPath('data.external_transfers.0', [
-                'shift_id'                   => $external->id,
-                'date'                       => '2026-08-04',
-                'time_range'                 => '07:00 - 13:00',
-                'sector_id'                  => $sector->id,
-                'sector_name'                => 'UTI Adulto',
-                'collaborator_id'            => $ana->id,
-                'collaborator_name'          => $ana->name,
+                'shift_id' => $external->id,
+                'date' => '2026-08-04',
+                'time_range' => '07:00 - 13:00',
+                'sector_id' => $sector->id,
+                'sector_name' => 'UTI Adulto',
+                'collaborator_id' => $ana->id,
+                'collaborator_name' => $ana->name,
                 'external_professional_name' => 'Maria Souza',
-                'total_hours'                => 6,
-                'total_value'                => 360,
-                'reason'                     => 'Viagem.',
-                'transferred_at'             => '2026-08-01T10:00:00-03:00',
+                'total_hours' => 6,
+                'total_value' => 360,
+                'reason' => 'Viagem.',
+                'transferred_at' => '2026-08-01T10:00:00-03:00',
             ]);
     }
 
@@ -197,8 +197,8 @@ class PanelReportTest extends TestCase
         $headers = $this->adminHeaders();
 
         $collaborator = User::factory()->withRates(60, 80, 90)->create();
-        $icu          = Sector::factory()->create();
-        $er           = Sector::factory()->create();
+        $icu = Sector::factory()->create();
+        $er = Sector::factory()->create();
 
         $this->shiftFor($collaborator, $icu, '2026-08-03', '06:00', '18:00');
         $this->shiftFor($collaborator, $er, '2026-08-04', '06:00', '12:00');
@@ -215,8 +215,8 @@ class PanelReportTest extends TestCase
         $this->travelTo('2026-09-10 12:00:00');
         $headers = $this->adminHeaders();
 
-        $ana    = User::factory()->withRates(60, 80, 90)->create();
-        $bruno  = User::factory()->withRates(50, 70, 100)->create();
+        $ana = User::factory()->withRates(60, 80, 90)->create();
+        $bruno = User::factory()->withRates(50, 70, 100)->create();
         $sector = Sector::factory()->create();
 
         $shift = $this->shiftFor($ana, $sector, '2026-08-03', '06:00', '18:00');
@@ -241,7 +241,7 @@ class PanelReportTest extends TestCase
         $headers = $this->adminHeaders();
 
         $this->withHeaders($headers)
-            ->getJson('/api/v1/panel/reports/professionals/' . Str::uuid() . '?date_from=2026-08-01&date_to=2026-08-31')
+            ->getJson('/api/v1/panel/reports/professionals/'.Str::uuid().'?date_from=2026-08-01&date_to=2026-08-31')
             ->assertNotFound();
     }
 
@@ -254,7 +254,7 @@ class PanelReportTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
                 'date_from' => 'Informe a data inicial do período.',
-                'date_to'   => 'Informe a data final do período.',
+                'date_to' => 'Informe a data final do período.',
             ]);
     }
 
@@ -282,7 +282,7 @@ class PanelReportTest extends TestCase
     {
         $collaborator = User::factory()->create();
 
-        $this->withHeader('Authorization', 'Bearer ' . $collaborator->createToken('test')->plainTextToken)
+        $this->withHeader('Authorization', 'Bearer '.$collaborator->createToken('test')->plainTextToken)
             ->getJson('/api/v1/panel/reports/overview?date_from=2026-08-01&date_to=2026-08-31')
             ->assertForbidden();
     }

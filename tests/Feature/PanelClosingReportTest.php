@@ -36,20 +36,20 @@ class PanelClosingReportTest extends TestCase
 
         $this->travelTo('2026-09-10 12:00:00');
 
-        $admin         = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create();
         $this->headers = ['Authorization' => 'Bearer '.$admin->createToken('test')->plainTextToken];
-        $this->ana     = User::factory()->withRates(60, 80, 90)->create(['contract_type' => ContractType::PJ]);
-        $this->sector  = Sector::factory()->create(['name' => 'UTI Adulto']);
+        $this->ana = User::factory()->withRates(60, 80, 90)->create(['contract_type' => ContractType::PJ]);
+        $this->sector = Sector::factory()->create(['name' => 'UTI Adulto']);
     }
 
     private function shiftOn(string $date, array $attributes = [], ?User $collaborator = null): ShiftAssignment
     {
         return ShiftAssignment::factory()->create([
             'collaborator_id' => ($collaborator ?? $this->ana)->id,
-            'sector_id'       => $this->sector->id,
-            'date'            => $date,
-            'start_time'      => '06:00',
-            'end_time'        => '18:00',
+            'sector_id' => $this->sector->id,
+            'date' => $date,
+            'start_time' => '06:00',
+            'end_time' => '18:00',
             ...$attributes,
         ]);
     }
@@ -58,9 +58,9 @@ class PanelClosingReportTest extends TestCase
     {
         $shift->checkRecords()->create([
             'collaborator_id' => $shift->collaborator_id,
-            'type'            => $type->value,
-            'checked_at'      => $checkedAt,
-            'face_status'     => FaceVerificationStatus::Verified,
+            'type' => $type->value,
+            'checked_at' => $checkedAt,
+            'face_status' => FaceVerificationStatus::Verified,
             ...$attributes,
         ]);
     }
@@ -110,6 +110,31 @@ class PanelClosingReportTest extends TestCase
             ->assertJsonPath('data.totals.realized_value', 720)
             ->assertJsonPath('data.totals.absent_value', 720)
             ->assertJsonPath('data.totals.open_value', 720);
+    }
+
+    public function test_realized_value_is_proportional_to_the_worked_hours(): void
+    {
+        // 12h escaladas a R$ 60/h = 720; 10h trabalhadas = 600.
+        $this->attend($this->shiftOn('2026-09-01'), '2026-09-01 06:00:00', '2026-09-01 16:00:00');
+        // 13h trabalhadas = 780.
+        $this->attend($this->shiftOn('2026-09-02'), '2026-09-02 06:00:00', '2026-09-02 19:00:00');
+
+        $this->report('detailed', ['date_from' => '2026-09-01', 'date_to' => '2026-09-30'])
+            ->assertOk()
+            ->assertJsonPath('data.totals.total_value', 1440)
+            ->assertJsonPath('data.totals.worked_hours', 23)
+            ->assertJsonPath('data.totals.realized_value', 1380)
+            ->assertJsonPath('data.totals.open_value', 0);
+    }
+
+    public function test_completed_shift_without_a_full_punch_keeps_the_scheduled_value(): void
+    {
+        $this->shiftOn('2026-09-01', ['status' => ShiftStatus::Completed]);
+
+        $this->report('detailed', ['date_from' => '2026-09-01', 'date_to' => '2026-09-30'])
+            ->assertOk()
+            ->assertJsonPath('data.totals.worked_hours', 0)
+            ->assertJsonPath('data.totals.realized_value', 720);
     }
 
     public function test_only_check_ins_beyond_the_tolerance_count_as_late(): void
@@ -212,8 +237,8 @@ class PanelClosingReportTest extends TestCase
 
         $this->attend($this->shiftOn('2026-08-07'), '2026-08-07 06:00:00', '2026-08-07 18:00:00', [
             'is_retroactive' => true,
-            'registered_by'  => $this->ana->id,
-            'notes'          => 'Esqueceu o ponto.',
+            'registered_by' => $this->ana->id,
+            'notes' => 'Esqueceu o ponto.',
         ]);
 
         $withoutValue = $this->shiftOn('2026-08-10');
@@ -225,15 +250,15 @@ class PanelClosingReportTest extends TestCase
         $withoutSector->update(['sector_id' => null]);
 
         $this->assertSame([
-            ReportPendencyType::MissingCheckOut->value            => 1,
+            ReportPendencyType::MissingCheckOut->value => 1,
             ReportPendencyType::CompletedWithoutAttendance->value => 1,
-            ReportPendencyType::MissingValue->value               => 1,
-            ReportPendencyType::PendingTransfer->value            => 0,
-            ReportPendencyType::Absent->value                     => 1,
-            ReportPendencyType::DurationDivergence->value         => 1,
-            ReportPendencyType::ManualAttendance->value           => 1,
-            ReportPendencyType::MissingSector->value              => 1,
-            ReportPendencyType::PendingUnavailability->value      => 0,
+            ReportPendencyType::MissingValue->value => 1,
+            ReportPendencyType::PendingTransfer->value => 0,
+            ReportPendencyType::Absent->value => 1,
+            ReportPendencyType::DurationDivergence->value => 1,
+            ReportPendencyType::ManualAttendance->value => 1,
+            ReportPendencyType::MissingSector->value => 1,
+            ReportPendencyType::PendingUnavailability->value => 0,
         ], $this->pendencyCounts());
 
         $response = $this->report('pendencies', ['date_from' => '2026-08-01', 'date_to' => '2026-08-31'])
@@ -284,28 +309,28 @@ class PanelClosingReportTest extends TestCase
     public function test_pending_transfers_count_only_for_active_shifts_in_the_period(): void
     {
         $pending = $this->shiftOn('2026-09-20');
-        $bruno   = User::factory()->create();
+        $bruno = User::factory()->create();
         ShiftTransferRequest::create([
-            'shift_id'             => $pending->id,
+            'shift_id' => $pending->id,
             'from_collaborator_id' => $this->ana->id,
-            'to_collaborator_id'   => $bruno->id,
-            'status'               => ShiftTransferStatus::Pending,
+            'to_collaborator_id' => $bruno->id,
+            'status' => ShiftTransferStatus::Pending,
         ]);
 
         $answered = $this->shiftOn('2026-09-21');
         ShiftTransferRequest::create([
-            'shift_id'             => $answered->id,
+            'shift_id' => $answered->id,
             'from_collaborator_id' => $this->ana->id,
-            'to_collaborator_id'   => $bruno->id,
-            'status'               => ShiftTransferStatus::Rejected,
+            'to_collaborator_id' => $bruno->id,
+            'status' => ShiftTransferStatus::Rejected,
         ]);
 
         $cancelled = $this->shiftOn('2026-09-22', ['status' => ShiftStatus::Cancelled]);
         ShiftTransferRequest::create([
-            'shift_id'             => $cancelled->id,
+            'shift_id' => $cancelled->id,
             'from_collaborator_id' => $this->ana->id,
-            'to_collaborator_id'   => $bruno->id,
-            'status'               => ShiftTransferStatus::Pending,
+            'to_collaborator_id' => $bruno->id,
+            'status' => ShiftTransferStatus::Pending,
         ]);
 
         $this->report('pendencies', ['date_from' => '2026-09-01', 'date_to' => '2026-09-30'])
@@ -320,19 +345,19 @@ class PanelClosingReportTest extends TestCase
     {
         $grid = UnavailabilityGrid::factory()->create([
             'collaborator_id' => $this->ana->id,
-            'period_start'    => '2026-08-25',
-            'period_end'      => '2026-09-05',
-            'status'          => UnavailabilityStatus::Submitted,
+            'period_start' => '2026-08-25',
+            'period_end' => '2026-09-05',
+            'status' => UnavailabilityStatus::Submitted,
         ]);
         UnavailabilityGrid::factory()->create([
             'period_start' => '2026-08-10',
-            'period_end'   => '2026-08-15',
-            'status'       => UnavailabilityStatus::Approved,
+            'period_end' => '2026-08-15',
+            'status' => UnavailabilityStatus::Approved,
         ]);
         UnavailabilityGrid::factory()->create([
             'period_start' => '2026-10-01',
-            'period_end'   => '2026-10-05',
-            'status'       => UnavailabilityStatus::Submitted,
+            'period_end' => '2026-10-05',
+            'status' => UnavailabilityStatus::Submitted,
         ]);
 
         $period = ['date_from' => '2026-08-01', 'date_to' => '2026-08-31'];

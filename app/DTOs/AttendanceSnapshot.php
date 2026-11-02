@@ -30,6 +30,27 @@ final class AttendanceSnapshot
     }
 
     /**
+     * Valor do plantão concluído, proporcional às horas trabalhadas: horas do ponto
+     * vezes o valor médio da hora na escala. Sem ponto completo não há horas para
+     * ratear, então vale o valor escalado. Plantões não concluídos não realizam valor.
+     */
+    public function realizedValue(): float
+    {
+        if ($this->status !== AttendanceStatus::Completed) {
+            return 0.0;
+        }
+
+        $scheduledValue = (float) $this->shift->total_value;
+        $scheduledHours = (float) $this->shift->total_hours;
+
+        if ($this->checkIn === null || $this->checkOut === null || $scheduledHours <= 0) {
+            return $scheduledValue;
+        }
+
+        return round($scheduledValue / $scheduledHours * $this->workedHours, 2);
+    }
+
+    /**
      * Check-in depois da tolerância; um atraso menor não é tratado como ocorrência.
      */
     public function isLate(): bool
@@ -46,7 +67,7 @@ final class AttendanceSnapshot
             return false;
         }
 
-        $workedMinutes  = $this->checkIn->checked_at->diffInMinutes($this->checkOut->checked_at, true);
+        $workedMinutes = $this->checkIn->checked_at->diffInMinutes($this->checkOut->checked_at, true);
         $plannedMinutes = $this->shift->start_datetime->diffInMinutes($this->shift->end_datetime, true);
 
         return abs($workedMinutes - $plannedMinutes) > CheckRecordService::DURATION_TOLERANCE_MINUTES;

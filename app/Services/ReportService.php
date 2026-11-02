@@ -24,7 +24,9 @@ use Illuminate\Support\Collection;
  * cancelados na escala, mas aparecem destacados para a conferência da gestão.
  *
  * `total_value` é o valor escalado: soma também faltas e plantões ainda em aberto.
- * Para o fechamento, `realized_value`, `absent_value` e `open_value` o separam.
+ * Para o fechamento, `absent_value` e `open_value` separam o escalado de faltas e
+ * plantões em aberto; `realized_value` é o dos concluídos, proporcional às horas
+ * trabalhadas, então pode diferir do escalado desses plantões.
  */
 class ReportService implements ReportServiceInterface
 {
@@ -46,11 +48,11 @@ class ReportService implements ReportServiceInterface
         $snapshots = $this->attendanceService->forPeriod($filters);
 
         return [
-            'period'             => $this->period($filters),
-            'totals'             => $this->totals($snapshots),
-            'by_professional'    => $this->byProfessional($snapshots),
-            'by_sector'          => $this->bySector($snapshots),
-            'by_band'            => $this->byBand($snapshots),
+            'period' => $this->period($filters),
+            'totals' => $this->totals($snapshots),
+            'by_professional' => $this->byProfessional($snapshots),
+            'by_sector' => $this->bySector($snapshots),
+            'by_band' => $this->byBand($snapshots),
             'external_transfers' => $this->externalTransfers($snapshots),
         ];
     }
@@ -63,35 +65,35 @@ class ReportService implements ReportServiceInterface
         ]);
 
         return [
-            'period'             => $this->period($filters),
-            'professional'       => [
-                'id'                  => $professional->id,
-                'name'                => $professional->name,
-                'email'               => $professional->email,
-                'specialty'           => $professional->specialty?->value,
-                'contract_type'       => $professional->contract_type?->value,
+            'period' => $this->period($filters),
+            'professional' => [
+                'id' => $professional->id,
+                'name' => $professional->name,
+                'email' => $professional->email,
+                'specialty' => $professional->specialty?->value,
+                'contract_type' => $professional->contract_type?->value,
                 'registration_number' => $professional->registration_number,
-                'is_active'           => $professional->is_active,
+                'is_active' => $professional->is_active,
             ],
-            'totals'             => $this->totals($snapshots),
-            'by_sector'          => $this->bySector($snapshots),
-            'by_band'            => $this->byBand($snapshots),
-            'shifts'             => $snapshots->values(),
+            'totals' => $this->totals($snapshots),
+            'by_sector' => $this->bySector($snapshots),
+            'by_band' => $this->byBand($snapshots),
+            'shifts' => $snapshots->values(),
             'external_transfers' => $this->externalTransfers($snapshots),
         ];
     }
 
     public function monthly(array $filters): array
     {
-        $month      = CarbonImmutable::createFromFormat('!Y-m', $filters['month']);
-        $monthKey   = $month->format('Y-m');
+        $month = CarbonImmutable::createFromFormat('!Y-m', $filters['month']);
+        $monthKey = $month->format('Y-m');
         $sectorOnly = Arr::only($filters, ['sector_id']);
 
         $snapshotsByMonth = $this->attendanceService
             ->forPeriod([
                 ...$sectorOnly,
                 'date_from' => $month->subMonthsNoOverflow(self::TREND_MONTHS - 1)->toDateString(),
-                'date_to'   => $month->endOfMonth()->toDateString(),
+                'date_to' => $month->endOfMonth()->toDateString(),
             ])
             ->groupBy(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->date->format('Y-m'));
 
@@ -100,30 +102,30 @@ class ReportService implements ReportServiceInterface
                 $trendMonth = $month->subMonthsNoOverflow($monthsAgo);
 
                 return [
-                    'month'  => $trendMonth->format('Y-m'),
+                    'month' => $trendMonth->format('Y-m'),
                     'totals' => $this->totals($snapshotsByMonth->get($trendMonth->format('Y-m'), collect())),
                 ];
             });
 
         $snapshots = $snapshotsByMonth->get($monthKey, collect());
-        $period    = [
+        $period = [
             'date_from' => $month->toDateString(),
-            'date_to'   => $month->endOfMonth()->toDateString(),
+            'date_to' => $month->endOfMonth()->toDateString(),
         ];
         $pendencies = $this->reportPendencyService->forSnapshots($snapshots, [...$sectorOnly, ...$period]);
 
         return [
-            'month'              => $monthKey,
-            'period'             => $period,
-            'is_finished'        => $month->endOfMonth()->isPast(),
-            'totals'             => $this->totals($snapshots),
-            'previous_totals'    => $trend->get(self::TREND_MONTHS - 2)['totals'],
-            'pendencies'         => $pendencies['summary'],
-            'trend'              => $trend->all(),
-            'by_contract'        => $this->byContract($snapshots),
-            'by_professional'    => $this->byProfessional($snapshots),
-            'by_sector'          => $this->bySector($snapshots),
-            'by_band'            => $this->byBand($snapshots),
+            'month' => $monthKey,
+            'period' => $period,
+            'is_finished' => $month->endOfMonth()->isPast(),
+            'totals' => $this->totals($snapshots),
+            'previous_totals' => $trend->get(self::TREND_MONTHS - 2)['totals'],
+            'pendencies' => $pendencies['summary'],
+            'trend' => $trend->all(),
+            'by_contract' => $this->byContract($snapshots),
+            'by_professional' => $this->byProfessional($snapshots),
+            'by_sector' => $this->bySector($snapshots),
+            'by_band' => $this->byBand($snapshots),
             'external_transfers' => $this->externalTransfers($snapshots),
         ];
     }
@@ -139,10 +141,10 @@ class ReportService implements ReportServiceInterface
             ));
 
         return [
-            'period'          => $this->period($filters),
-            'totals'          => $this->totals($snapshots),
+            'period' => $this->period($filters),
+            'totals' => $this->totals($snapshots),
             'by_professional' => $this->byProfessional($snapshots),
-            'shifts'          => $snapshots->values(),
+            'shifts' => $snapshots->values(),
         ];
     }
 
@@ -152,28 +154,28 @@ class ReportService implements ReportServiceInterface
             ->reject(fn (AttendanceSnapshot $snapshot) => $snapshot->isCancelled());
 
         return [
-            'period'          => $this->period($filters),
-            'totals'          => $this->absenceTotals($snapshots),
+            'period' => $this->period($filters),
+            'totals' => $this->absenceTotals($snapshots),
             'by_professional' => $this->absenceBreakdown(
                 $snapshots,
                 fn (AttendanceSnapshot $snapshot) => $snapshot->shift->collaborator_id,
                 fn (AttendanceSnapshot $snapshot) => [
-                    'collaborator_id'   => $snapshot->shift->collaborator_id,
+                    'collaborator_id' => $snapshot->shift->collaborator_id,
                     'collaborator_name' => $snapshot->shift->collaborator?->name ?? $snapshot->shift->collaborator_name,
-                    'specialty'         => $snapshot->shift->collaborator?->specialty?->value,
-                    'contract_type'     => $snapshot->shift->collaborator?->contract_type?->value,
+                    'specialty' => $snapshot->shift->collaborator?->specialty?->value,
+                    'contract_type' => $snapshot->shift->collaborator?->contract_type?->value,
                 ],
             ),
-            'by_sector'       => $this->absenceBreakdown(
+            'by_sector' => $this->absenceBreakdown(
                 $snapshots,
                 fn (AttendanceSnapshot $snapshot) => $snapshot->shift->sector_id,
                 fn (AttendanceSnapshot $snapshot) => [
-                    'sector_id'   => $snapshot->shift->sector_id,
+                    'sector_id' => $snapshot->shift->sector_id,
                     'sector_name' => $snapshot->shift->sector?->name,
                 ],
             ),
-            'absences'        => $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->status === AttendanceStatus::Absent)->values(),
-            'lates'           => $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->isLate())->values(),
+            'absences' => $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->status === AttendanceStatus::Absent)->values(),
+            'lates' => $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->isLate())->values(),
         ];
     }
 
@@ -187,18 +189,18 @@ class ReportService implements ReportServiceInterface
     {
         $finished = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->end_datetime->lessThanOrEqualTo(now()));
         $absences = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->status === AttendanceStatus::Absent);
-        $lates    = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->isLate());
-        $minutes  = (int) $lates->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->lateMinutes);
+        $lates = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->isLate());
+        $minutes = (int) $lates->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->lateMinutes);
 
         return [
-            'shifts'               => $snapshots->count(),
-            'finished_shifts'      => $finished->count(),
-            'absences'             => $absences->count(),
-            'absence_rate'         => $finished->isNotEmpty() ? round($absences->count() / $finished->count() * 100, 1) : 0.0,
-            'absence_hours'        => round((float) $absences->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->total_hours), 2),
-            'absence_value'        => round((float) $absences->sum(fn (AttendanceSnapshot $snapshot) => (float) $snapshot->shift->total_value), 2),
-            'late_shifts'          => $lates->count(),
-            'late_minutes'         => $minutes,
+            'shifts' => $snapshots->count(),
+            'finished_shifts' => $finished->count(),
+            'absences' => $absences->count(),
+            'absence_rate' => $finished->isNotEmpty() ? round($absences->count() / $finished->count() * 100, 1) : 0.0,
+            'absence_hours' => round((float) $absences->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->total_hours), 2),
+            'absence_value' => round((float) $absences->sum(fn (AttendanceSnapshot $snapshot) => (float) $snapshot->shift->total_value), 2),
+            'late_shifts' => $lates->count(),
+            'late_minutes' => $minutes,
             'average_late_minutes' => $lates->isNotEmpty() ? (int) round($minutes / $lates->count()) : 0,
         ];
     }
@@ -246,31 +248,34 @@ class ReportService implements ReportServiceInterface
         $valid = $snapshots->reject(fn (AttendanceSnapshot $snapshot) => $snapshot->isCancelled());
 
         $scheduledHours = (float) $valid->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->total_hours);
-        $totalValue     = (float) $valid->sum(fn (AttendanceSnapshot $snapshot) => (float) $snapshot->shift->total_value);
-        $external       = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $this->isExternalTransfer($snapshot));
-        $realizedValue  = $this->sumValueOfStatus($valid, AttendanceStatus::Completed);
-        $absentValue    = $this->sumValueOfStatus($valid, AttendanceStatus::Absent);
-        $lates          = $valid->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->isLate());
+        $totalValue = (float) $valid->sum(fn (AttendanceSnapshot $snapshot) => (float) $snapshot->shift->total_value);
+        $external = $snapshots->filter(fn (AttendanceSnapshot $snapshot) => $this->isExternalTransfer($snapshot));
+        $realizedValue = round((float) $valid->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->realizedValue()), 2);
+        $absentValue = $this->sumScheduledValueOfStatus($valid, AttendanceStatus::Absent);
+        $openValue = round((float) $valid
+            ->reject(fn (AttendanceSnapshot $snapshot) => in_array($snapshot->status, [AttendanceStatus::Completed, AttendanceStatus::Absent], true))
+            ->sum(fn (AttendanceSnapshot $snapshot) => (float) $snapshot->shift->total_value), 2);
+        $lates = $valid->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->isLate());
 
         return [
-            'shifts'                 => $valid->count(),
-            'completed_shifts'       => $this->countStatus($valid, AttendanceStatus::Completed),
-            'absences'               => $this->countStatus($valid, AttendanceStatus::Absent),
-            'extra_shifts'           => $valid->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->is_extra)->count(),
-            'cancelled_shifts'       => $snapshots->count() - $valid->count(),
-            'professionals'          => $valid->map(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->collaborator_id)->unique()->count(),
-            'scheduled_hours'        => round($scheduledHours, 2),
-            'worked_hours'           => round((float) $valid->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->workedHours), 2),
-            'total_value'            => round($totalValue, 2),
-            'realized_value'         => $realizedValue,
-            'absent_value'           => $absentValue,
-            'open_value'             => round($totalValue - $realizedValue - $absentValue, 2),
+            'shifts' => $valid->count(),
+            'completed_shifts' => $this->countStatus($valid, AttendanceStatus::Completed),
+            'absences' => $this->countStatus($valid, AttendanceStatus::Absent),
+            'extra_shifts' => $valid->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->is_extra)->count(),
+            'cancelled_shifts' => $snapshots->count() - $valid->count(),
+            'professionals' => $valid->map(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->collaborator_id)->unique()->count(),
+            'scheduled_hours' => round($scheduledHours, 2),
+            'worked_hours' => round((float) $valid->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->workedHours), 2),
+            'total_value' => round($totalValue, 2),
+            'realized_value' => $realizedValue,
+            'absent_value' => $absentValue,
+            'open_value' => $openValue,
             'average_value_per_hour' => $scheduledHours > 0 ? round($totalValue / $scheduledHours, 2) : 0.0,
-            'missing_check_outs'     => $this->countStatus($valid, AttendanceStatus::MissingCheckOut),
-            'late_shifts'            => $lates->count(),
-            'late_minutes'           => (int) $lates->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->lateMinutes),
-            'external_transfers'     => $external->count(),
-            'external_hours'         => round((float) $external->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->total_hours), 2),
+            'missing_check_outs' => $this->countStatus($valid, AttendanceStatus::MissingCheckOut),
+            'late_shifts' => $lates->count(),
+            'late_minutes' => (int) $lates->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->lateMinutes),
+            'external_transfers' => $external->count(),
+            'external_hours' => round((float) $external->sum(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->total_hours), 2),
         ];
     }
 
@@ -298,22 +303,22 @@ class ReportService implements ReportServiceInterface
 
         return $external
             ->map(function (AttendanceSnapshot $snapshot) use ($transfers) {
-                $shift    = $snapshot->shift;
+                $shift = $snapshot->shift;
                 $transfer = $transfers->get($shift->id);
 
                 return [
-                    'shift_id'                   => $shift->id,
-                    'date'                       => $shift->date?->toDateString(),
-                    'time_range'                 => $shift->start_datetime->format('H:i').' - '.$shift->end_datetime->format('H:i'),
-                    'sector_id'                  => $shift->sector_id,
-                    'sector_name'                => $shift->sector?->name,
-                    'collaborator_id'            => $shift->collaborator_id,
-                    'collaborator_name'          => $shift->collaborator?->name ?? $shift->collaborator_name,
+                    'shift_id' => $shift->id,
+                    'date' => $shift->date?->toDateString(),
+                    'time_range' => $shift->start_datetime->format('H:i').' - '.$shift->end_datetime->format('H:i'),
+                    'sector_id' => $shift->sector_id,
+                    'sector_name' => $shift->sector?->name,
+                    'collaborator_id' => $shift->collaborator_id,
+                    'collaborator_name' => $shift->collaborator?->name ?? $shift->collaborator_name,
                     'external_professional_name' => $shift->external_professional_name,
-                    'total_hours'                => round($shift->total_hours, 2),
-                    'total_value'                => (float) $shift->total_value,
-                    'reason'                     => $transfer?->reason,
-                    'transferred_at'             => ($transfer?->responded_at ?? $transfer?->created_at)?->toIso8601String(),
+                    'total_hours' => round($shift->total_hours, 2),
+                    'total_value' => (float) $shift->total_value,
+                    'reason' => $transfer?->reason,
+                    'transferred_at' => ($transfer?->responded_at ?? $transfer?->created_at)?->toIso8601String(),
                 ];
             })
             ->values()
@@ -337,10 +342,10 @@ class ReportService implements ReportServiceInterface
                 $shift = $group->first()->shift;
 
                 return [
-                    'collaborator_id'   => $shift->collaborator_id,
+                    'collaborator_id' => $shift->collaborator_id,
                     'collaborator_name' => $shift->collaborator?->name ?? $shift->collaborator_name,
-                    'specialty'         => $shift->collaborator?->specialty?->value,
-                    'contract_type'     => $shift->collaborator?->contract_type?->value,
+                    'specialty' => $shift->collaborator?->specialty?->value,
+                    'contract_type' => $shift->collaborator?->contract_type?->value,
                     'registration_number' => $shift->collaborator?->registration_number,
                     ...$this->totals($group),
                 ];
@@ -359,7 +364,7 @@ class ReportService implements ReportServiceInterface
         return $snapshots
             ->groupBy(fn (AttendanceSnapshot $snapshot) => $snapshot->shift->sector_id)
             ->map(fn (Collection $group) => [
-                'sector_id'   => $group->first()->shift->sector_id,
+                'sector_id' => $group->first()->shift->sector_id,
                 'sector_name' => $group->first()->shift->sector?->name,
                 ...$this->totals($group),
             ])
@@ -385,7 +390,7 @@ class ReportService implements ReportServiceInterface
                 $bandSegments = $segments->where('band', $band->value);
 
                 return [
-                    'band'  => $band->value,
+                    'band' => $band->value,
                     'label' => $band->label(),
                     'hours' => round((float) $bandSegments->sum('hours'), 2),
                     'value' => round((float) $bandSegments->sum('subtotal'), 2),
@@ -405,7 +410,7 @@ class ReportService implements ReportServiceInterface
     /**
      * @param  Collection<int, AttendanceSnapshot>  $snapshots
      */
-    private function sumValueOfStatus(Collection $snapshots, AttendanceStatus $status): float
+    private function sumScheduledValueOfStatus(Collection $snapshots, AttendanceStatus $status): float
     {
         return round((float) $snapshots
             ->filter(fn (AttendanceSnapshot $snapshot) => $snapshot->status === $status)
@@ -419,7 +424,7 @@ class ReportService implements ReportServiceInterface
     {
         return [
             'date_from' => $filters['date_from'],
-            'date_to'   => $filters['date_to'],
+            'date_to' => $filters['date_to'],
         ];
     }
 }
