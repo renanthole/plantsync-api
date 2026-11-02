@@ -9,6 +9,7 @@ use App\Models\ShiftAssignment;
 use App\Models\ShiftCheckRecord;
 use App\Services\AttendanceService;
 use App\Services\CheckRecordService;
+use App\Support\WorkedShiftValue;
 
 /**
  * Retrato da presença de um plantão: situação, registros de ponto e horas trabalhadas.
@@ -30,9 +31,10 @@ final class AttendanceSnapshot
     }
 
     /**
-     * Valor do plantão concluído, proporcional às horas trabalhadas: horas do ponto
-     * vezes o valor médio da hora na escala. Sem ponto completo não há horas para
-     * ratear, então vale o valor escalado. Plantões não concluídos não realizam valor.
+     * Valor do plantão concluído, pelo intervalo trabalhado (check-in até check-out)
+     * precificado nas faixas do plantão. Sem ponto completo ou sem rateio congelado,
+     * vale o valor escalado, proporcional às horas trabalhadas quando há ponto.
+     * Plantões não concluídos não realizam valor.
      */
     public function realizedValue(): float
     {
@@ -41,13 +43,20 @@ final class AttendanceSnapshot
         }
 
         $scheduledValue = (float) $this->shift->total_value;
-        $scheduledHours = (float) $this->shift->total_hours;
 
-        if ($this->checkIn === null || $this->checkOut === null || $scheduledHours <= 0) {
+        if ($this->checkIn === null || $this->checkOut === null) {
             return $scheduledValue;
         }
 
-        return round($scheduledValue / $scheduledHours * $this->workedHours, 2);
+        $bandValue = WorkedShiftValue::calculate($this->shift, $this->checkIn->checked_at, $this->checkOut->checked_at);
+
+        if ($bandValue !== null) {
+            return $bandValue;
+        }
+
+        $scheduledHours = (float) $this->shift->total_hours;
+
+        return $scheduledHours > 0 ? round($scheduledValue / $scheduledHours * $this->workedHours, 2) : $scheduledValue;
     }
 
     /**

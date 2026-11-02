@@ -127,6 +127,30 @@ class PanelClosingReportTest extends TestCase
             ->assertJsonPath('data.totals.open_value', 0);
     }
 
+    public function test_realized_value_prices_each_worked_stretch_by_its_rate_band(): void
+    {
+        // Sexta 18:00 → sábado 06:00: 6h diurnas x 60 + 6h de fim de semana x 90 = 900.
+        // Ponto das 20:00 às 04:00: 4h x 60 + 4h x 90 = 600.
+        $shift = $this->shiftOn('2026-09-04', ['start_time' => '18:00', 'end_time' => '06:00']);
+        $this->attend($shift, '2026-09-04 20:00:00', '2026-09-05 04:00:00');
+
+        $this->report('detailed', ['date_from' => '2026-09-01', 'date_to' => '2026-09-30'])
+            ->assertOk()
+            ->assertJsonPath('data.totals.total_value', 900)
+            ->assertJsonPath('data.totals.realized_value', 600);
+    }
+
+    public function test_realized_value_prices_time_beyond_the_schedule_by_the_band_of_that_time(): void
+    {
+        // Segunda 06:00-18:00 (diurno x 60). Entrada às 05:00 cai na faixa noturna (x 80):
+        // 1h x 80 + 12h x 60 = 800.
+        $this->attend($this->shiftOn('2026-09-07'), '2026-09-07 05:00:00', '2026-09-07 18:00:00');
+
+        $this->report('detailed', ['date_from' => '2026-09-01', 'date_to' => '2026-09-30'])
+            ->assertOk()
+            ->assertJsonPath('data.totals.realized_value', 800);
+    }
+
     public function test_completed_shift_without_a_full_punch_keeps_the_scheduled_value(): void
     {
         $this->shiftOn('2026-09-01', ['status' => ShiftStatus::Completed]);

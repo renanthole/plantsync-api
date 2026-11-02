@@ -45,7 +45,7 @@ class ShiftRateCalculator
         $cursor      = $start->copy();
 
         while ($cursor->lessThan($end)) {
-            $segmentEnd = $this->nextBoundary($cursor)->min($end);
+            $segmentEnd = RateBand::nextBoundary($cursor)->min($end);
             $band       = RateBand::forDateTime($cursor);
             $hours      = $cursor->diffInMinutes($segmentEnd) / 60.0;
 
@@ -187,18 +187,5 @@ class ShiftRateCalculator
         }
 
         return $from->lessThan($shiftEnd) && $to->lessThanOrEqualTo($shiftEnd) ? [$from, $to] : null;
-    }
-
-    /**
-     * Próxima transição de faixa após o instante informado: 06:00 do mesmo dia
-     * (se ainda for madrugada) ou a virada para o dia seguinte.
-     */
-    private function nextBoundary(CarbonInterface $moment): Carbon
-    {
-        if ($moment->hour < RateBand::NIGHT_ENDS_AT_HOUR) {
-            return $moment->copy()->setTime(RateBand::NIGHT_ENDS_AT_HOUR, 0);
-        }
-
-        return $moment->copy()->addDay()->startOfDay();
     }
 }

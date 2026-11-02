@@ -50,4 +50,17 @@ enum RateBand: string
     {
         return array_map(fn (self $band) => $band->value, self::cases());
     }
+
+    /**
+     * Próxima transição de faixa após o instante informado: 06:00 do mesmo dia
+     * (se ainda for madrugada) ou a virada para o dia seguinte.
+     */
+    public static function nextBoundary(CarbonInterface $moment): CarbonInterface
+    {
+        if ($moment->hour < self::NIGHT_ENDS_AT_HOUR) {
+            return $moment->copy()->setTime(self::NIGHT_ENDS_AT_HOUR, 0);
+        }
+
+        return $moment->copy()->addDay()->startOfDay();
+    }
 }
