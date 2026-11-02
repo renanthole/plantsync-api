@@ -18,6 +18,7 @@ use App\Contracts\Services\AttendanceServiceInterface;
 use App\Contracts\Services\CheckRecordServiceInterface;
 use App\Contracts\Services\FaceEmbeddingExtractorInterface;
 use App\Contracts\Services\NotificationServiceInterface;
+use App\Contracts\Services\ReportPendencyServiceInterface;
 use App\Contracts\Services\ReportServiceInterface;
 use App\Contracts\Services\ShiftServiceInterface;
 use App\Contracts\Services\ShiftTransferRequestServiceInterface;
@@ -37,6 +38,7 @@ use App\Repositories\UserRepository;
 use App\Services\AttendanceService;
 use App\Services\CheckRecordService;
 use App\Services\NotificationService;
+use App\Services\ReportPendencyService;
 use App\Services\ReportService;
 use App\Services\StubFaceEmbeddingExtractor;
 use App\Services\ShiftService;
@@ -73,6 +75,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(ShiftTransferRequestServiceInterface::class, ShiftTransferRequestService::class);
         $this->app->bind(AttendanceServiceInterface::class, AttendanceService::class);
         $this->app->bind(ReportServiceInterface::class, ReportService::class);
+        $this->app->bind(ReportPendencyServiceInterface::class, ReportPendencyService::class);
 
         // AWS clients
         $this->app->singleton(S3Client::class, fn () => new S3Client([

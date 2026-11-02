@@ -89,7 +89,13 @@ class PanelReportTest extends TestCase
                 'scheduled_hours'        => 24,
                 'worked_hours'           => 12.5,
                 'total_value'            => 1560,
+                'realized_value'         => 720,
+                'absent_value'           => 840,
+                'open_value'             => 0,
                 'average_value_per_hour' => 65,
+                'missing_check_outs'     => 0,
+                'late_shifts'            => 0,
+                'late_minutes'           => 0,
                 'external_transfers'     => 0,
                 'external_hours'         => 0,
             ])

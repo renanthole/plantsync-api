@@ -47,8 +47,8 @@ class ReportPeriodRequest extends FormRequest
 
                 $days = Carbon::parse($this->input('date_from'))->diffInDays(Carbon::parse($this->input('date_to')));
 
-                if ($days > self::MAX_PERIOD_DAYS) {
-                    $validator->errors()->add('date_to', 'O período do relatório deve ter no máximo '.self::MAX_PERIOD_DAYS.' dias.');
+                if ($days > static::MAX_PERIOD_DAYS) {
+                    $validator->errors()->add('date_to', 'O período do relatório deve ter no máximo '.static::MAX_PERIOD_DAYS.' dias.');
                 }
             },
         ];

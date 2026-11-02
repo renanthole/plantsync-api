@@ -35,9 +35,12 @@ class AttendanceResource extends JsonResource
             'collaborator_name' => $shift->collaborator?->name ?? $shift->collaborator_name,
             'external_professional_name' => $shift->external_professional_name,
             'specialty'         => $shift->collaborator?->specialty?->value,
+            'contract_type'     => $shift->collaborator?->contract_type?->value,
             'attendance'        => [
                 'status'       => $this->status->value,
                 'late_minutes' => $this->lateMinutes,
+                'is_late'      => $this->isLate(),
+                'has_duration_divergence' => $this->hasDurationDivergence(),
                 'worked_hours' => $this->workedHours,
                 'check_in'     => $this->checkIn ? new CheckRecordResource($this->checkIn) : null,
                 'check_out'    => $this->checkOut ? new CheckRecordResource($this->checkOut) : null,

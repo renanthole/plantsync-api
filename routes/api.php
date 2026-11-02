@@ -172,6 +172,10 @@ Route::prefix('v1')->group(function () {
             Route::get('attendance', [PanelAttendanceController::class, 'index']);
             Route::get('reports/overview', [PanelReportController::class, 'overview']);
             Route::get('reports/professionals/{id}', [PanelReportController::class, 'professional']);
+            Route::get('reports/monthly', [PanelReportController::class, 'monthly']);
+            Route::get('reports/detailed', [PanelReportController::class, 'detailed']);
+            Route::get('reports/absences', [PanelReportController::class, 'absences']);
+            Route::get('reports/pendencies', [PanelReportController::class, 'pendencies']);
             Route::get('shift-transfer-requests', [PanelShiftTransferRequestController::class, 'index']);
         });
 
